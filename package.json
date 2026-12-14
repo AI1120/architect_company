@@ -1,0 +1,10 @@
+{
+  "name": "northspan-engineering-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Website for a civil and structural engineering firm, with real-time 3D (three.js).",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED"
+}

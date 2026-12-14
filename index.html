@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Northspan Engineering</title>
+<meta name="description" content="Northspan is an architecture and engineering firm for homes and offices. Architecture, structural engineering and MEP, designed together in one coordinated model.">
+<meta name="theme-color" content="#0B0E13">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Northspan Engineering">
+<meta property="og:description" content="Architecture, structure and MEP for homes and offices, designed as one.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0E13'/%3E%3Cpath d='M16 5 10 28M16 5l6 23M16 8 4 21M16 8l12 13' stroke='%23E7ECF1' stroke-width='1.6' fill='none'/%3E%3Cpath d='M3 21h26' stroke='%23FFC23D' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('northspan-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Northspan Engineering",
+  "description": "Architecture, structural engineering and MEP engineering for homes, apartments and office buildings.",
+  "foundingDate": "1998",
+  "address": { "@type": "PostalAddress", "addressLocality": "Seattle", "addressRegion": "WA", "addressCountry": "US" }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="nav__inner wrap">
+    <a class="brand" href="#top" aria-label="Northspan Engineering, back to top">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3 9.5 29M16 3l6.5 26" class="brand__pylon"/>
+        <path d="M16 6 2 21M16 6l14 15M16 9.5 6.5 21M16 9.5 25.5 21" class="brand__cables"/>
+        <path d="M1 21h30" class="brand__deck"/>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">Northspan</span>
+        <span class="brand__sub">Architecture · Structure · MEP</span>
+      </span>
+    </a>
+
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#services">Services</a>
+      <a href="#buildings">Buildings</a>
+      <a href="#projects">Projects</a>
+      <a href="#load-lab">Load Lab</a>
+      <a href="#firm">Firm</a>
+      <a href="#careers">Careers</a>
+    </nav>
+
+    <div class="nav__actions">
+      <button class="mode" id="theme-toggle" type="button" role="switch" aria-checked="true" aria-label="Night view">
+        <span class="mode__opt mode__opt--day">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"/></svg>
+          Day
+        </span>
+        <span class="mode__opt mode__opt--night">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z"/></svg>
+          Night
+        </span>
+      </button>
+      <a class="btn btn--accent btn--nav" href="#contact">Request a proposal</a>
+      <button class="nav__menu" id="nav-menu" type="button" aria-expanded="false" aria-controls="mobile-nav">
+        <span class="nav__menu-bars" aria-hidden="true"></span>
+        <span class="sr-only">Menu</span>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
+    <a href="#services">Services</a>
+    <a href="#buildings">Buildings</a>
+    <a href="#projects">Projects</a>
+    <a href="#load-lab">Load Lab</a>
+    <a href="#process">Process</a>
+    <a href="#firm">Firm</a>
+    <a href="#careers">Careers</a>
+    <a class="btn btn--accent" href="#contact">Request a proposal</a>
+  </nav>
+</header>
+
+<main id="main">
+  <!-- G-001 · Cover sheet -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <canvas class="hero__canvas" id="hero-canvas" role="img" aria-label="Animated 3D model of a 14-storey office tower and four family homes being built on a waterfront, with a tower crane and the city behind."></canvas>
+    <div class="hero__shade" aria-hidden="true"></div>
+
+    <div class="split is-hidden" id="hero-split">
+      <span class="split__tag split__tag--l" aria-hidden="true">Design model</span>
+      <span class="split__tag split__tag--r" aria-hidden="true">As-built</span>
+      <button class="split__knob" id="split-knob" type="button" role="slider" aria-label="Compare the design model with the as-built bridge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="As-built">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="hero__content wrap">
+      <p class="eyebrow"><span class="sheet">G-001</span>Architecture · Structure · MEP · Seattle · Since 1998</p>
+      <h1 id="hero-title">Homes and offices, designed as one.</h1>
+      <p class="hero__lede">Northspan designs homes and workplaces end to end. Our architects, structural engineers and MEP engineers work in one coordinated model, from the first sketch to move-in day.</p>
+      <div class="hero__cta">
+        <a class="btn btn--accent" href="#contact">Start a project <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+        <a class="btn btn--ghost" href="#buildings">See how we design</a>
+      </div>
+    </div>
+
+    <div class="hero__bar wrap">
+      <p class="hud">
+        <span class="hud__dot" aria-hidden="true"></span>
+        <span class="hud__k">Live model</span>
+        <span class="hud__v" id="hud-status">Harborview Tower · 14-storey office · Architecture, structure and MEP</span>
+      </p>
+      <div class="viewmode" role="group" aria-label="Model view">
+        <button type="button" data-view="0" aria-pressed="true">As-built</button>
+        <button type="button" data-view="0.42" aria-pressed="false">Compare</button>
+        <button type="button" data-view="1" aria-pressed="false">Design model</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Northspan by the numbers">
+    <dl class="stats__grid wrap">
+      <div class="stat">
+        <dt>Homes designed, from custom houses to apartments</dt>
+        <dd><span data-count="1250">1,250</span></dd>
+      </div>
+      <div class="stat">
+        <dt>Office buildings and workplace fit-outs</dt>
+        <dd><span data-count="186">186</span></dd>
+      </div>
+      <div class="stat">
+        <dt>Square metres of floor area designed</dt>
+        <dd><span data-count="2.4" data-decimals="1" data-suffix="M">2.4M</span></dd>
+      </div>
+      <div class="stat">
+        <dt>Clients who come back for another building</dt>
+        <dd><span data-count="94" data-suffix="%">94%</span></dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- G-002 · Services -->
+  <section class="section" id="services" aria-labelledby="svc-title">
+    <div class="wrap">
+      <header class="section__head section__head--split">
+        <div>
+          <p class="sheet-tag"><span>G-002</span>Services</p>
+          <h2 id="svc-title">Architecture, structure and MEP under one roof.</h2>
+        </div>
+        <p class="section__lede">Homes and offices work best when the architect, the structural engineer and the MEP engineers design together from the first sketch. At Northspan they share one studio and one model, so your building is coordinated before it is built.</p>
+      </header>
+
+      <ul class="core-grid">
+        <li class="core">
+          <div class="core__top">
+            <svg class="disc__icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 44h40M8 44V22h14v22M22 44V10h18v34M12 27h6M12 33h6M12 39h6M26 15h10M26 21h10M26 27h10M26 33h10M26 39h10"/><path d="M3 22 15 14l9 6" class="disc__icon-fine"/></svg>
+            <span class="core__code" title="National CAD Standard sheet prefix">A</span>
+          </div>
+          <h3>Architecture</h3>
+          <p>Site and zoning studies, floor plans, massing, facades and interiors, carried through permit drawings and construction.</p>
+          <div class="core__split">
+            <div><p class="label">Homes</p><ul class="core__list"><li>Custom houses and additions</li><li>Townhomes and duplexes</li><li>Apartment buildings</li></ul></div>
+            <div><p class="label">Offices</p><ul class="core__list"><li>New office buildings</li><li>Workplace fit-outs</li><li>Campus master plans</li></ul></div>
+          </div>
+          <ul class="tags"><li>Zoning and permits</li><li>Building envelope</li><li>Interiors</li></ul>
+        </li>
+        <li class="core">
+          <div class="core__top">
+            <svg class="disc__icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 44V6M24 44V6M40 44V6M8 6h32M8 19h32M8 32h32M4 44h40"/><path d="M8 32 24 19M24 32 8 19" class="disc__icon-fine"/></svg>
+            <span class="core__code" title="National CAD Standard sheet prefix">S</span>
+          </div>
+          <h3>Structural engineering</h3>
+          <p>Foundations and frames in timber, steel, concrete and mass timber, designed for gravity, wind and earthquake loads.</p>
+          <div class="core__split">
+            <div><p class="label">Homes</p><ul class="core__list"><li>Wood framing and shear walls</li><li>Foundations and retaining walls</li><li>Steel beams and cantilevers</li></ul></div>
+            <div><p class="label">Offices</p><ul class="core__list"><li>Steel and concrete frames</li><li>Mass-timber structures</li><li>Seismic retrofits</li></ul></div>
+          </div>
+          <ul class="tags"><li>IBC and ASCE 7</li><li>Seismic design</li><li>Mass timber</li></ul>
+        </li>
+        <li class="core">
+          <div class="core__top">
+            <svg class="disc__icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="15" r="9"/><path d="M14 6v18M5 15h18M30 6h14v12H30zM37 18v8H24v16M18 42h12"/><path d="M38 28l-4 7h5l-4 7" class="disc__icon-fine"/></svg>
+            <span class="core__code" title="National CAD Standard sheet prefixes: mechanical, electrical, plumbing">M·E·P</span>
+          </div>
+          <h3>MEP engineering</h3>
+          <p>Heating, cooling, ventilation, power, lighting, plumbing and fire protection, sized from an energy model and checked for clashes in 3D.</p>
+          <div class="core__split">
+            <div><p class="label">Homes</p><ul class="core__list"><li>Heat pumps and ventilation</li><li>Solar, batteries, EV charging</li><li>Plumbing and hot water</li></ul></div>
+            <div><p class="label">Offices</p><ul class="core__list"><li>VAV and radiant systems</li><li>Sprinklers and fire alarm</li><li>Power and lighting controls</li></ul></div>
+          </div>
+          <ul class="tags"><li>Energy modeling</li><li>All-electric design</li><li>Commissioning</li></ul>
+        </li>
+      </ul>
+
+      <div class="support">
+        <p class="label">Also in-house</p>
+        <ul class="support__list">
+          <li><strong>Interior design</strong><span>Workplace and residential interiors, finishes and furniture.</span></li>
+          <li><strong>Energy and sustainability</strong><span>Energy models, LEED and Passive House certification.</span></li>
+          <li><strong>BIM coordination</strong><span>One federated model, checked for clashes every week.</span></li>
+          <li><strong>Site and civil</strong><span>Grading, drainage, utilities and parking for your lot.</span></li>
+          <li><strong>Permits and code</strong><span>Code analysis and responses to plan-review comments.</span></li>
+          <li><strong>Construction administration</strong><span>Site visits, RFIs, submittals and closeout.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- A-101 · Building design -->
+  <section class="section" id="buildings" aria-labelledby="bim-title">
+    <div class="wrap">
+      <header class="section__head section__head--split">
+        <div>
+          <p class="sheet-tag"><span>A-101</span>Building design</p>
+          <h2 id="bim-title">Homes and offices, drawn in one model.</h2>
+        </div>
+        <p class="section__lede">Our architects and our structural and MEP engineers design every building in one shared 3D model. Switch each discipline on and off, or pull the floors apart, to see how the systems fit together.</p>
+      </header>
+
+      <div class="bim">
+        <div class="bim__bar">
+          <div class="seg" role="group" aria-label="Example building">
+            <button type="button" data-building="home" aria-pressed="true">Residential home</button>
+            <button type="button" data-building="office" aria-pressed="false">Office building</button>
+          </div>
+          <div class="layers" role="group" aria-label="Disciplines shown">
+            <button type="button" class="layer layer--arch" data-layer="arch" aria-pressed="true"><i aria-hidden="true"></i>Architectural</button>
+            <button type="button" class="layer layer--struct" data-layer="struct" aria-pressed="true"><i aria-hidden="true"></i>Structural</button>
+            <button type="button" class="layer layer--mep" data-layer="mep" aria-pressed="true"><i aria-hidden="true"></i>MEP</button>
+          </div>
+          <button type="button" class="layer layer--explode" id="bim-explode" aria-pressed="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10M3 8h10M3 13h10M8 1v3M8 6v4M8 12v3"/></svg>
+            Explode floors
+          </button>
+        </div>
+
+        <div class="bim__stage" id="bim-stage">
+          <canvas class="bim__canvas" id="bim-canvas" role="img" aria-label="3D model of an example building showing its architectural, structural and MEP systems."></canvas>
+          <div class="bim__labels" id="bim-labels" aria-hidden="true"></div>
+          <div class="bim__legend" aria-hidden="true">
+            <span class="legend__item"><i class="sw sw--mech"></i>HVAC</span>
+            <span class="legend__item"><i class="sw sw--plumb"></i>Plumbing</span>
+            <span class="legend__item"><i class="sw sw--fire"></i>Fire</span>
+            <span class="legend__item"><i class="sw sw--elec"></i>Electrical</span>
+          </div>
+          <div class="explorer__controls">
+            <button type="button" id="bim-zoom-in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+            <button type="button" id="bim-zoom-out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+          </div>
+          <p class="explorer__hint" aria-hidden="true">Drag to orbit</p>
+        </div>
+
+        <aside class="bim__info" id="bim-info" aria-live="polite"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- A-102 · Portfolio site plan -->
+  <section class="section section--projects" id="projects" aria-labelledby="proj-title">
+    <div class="wrap">
+      <header class="section__head section__head--split">
+        <div>
+          <p class="sheet-tag"><span>A-102</span>Portfolio site plan</p>
+          <h2 id="proj-title">Eight buildings on one site model.</h2>
+        </div>
+        <p class="section__lede">Homes and offices we have designed, placed on a model of our home waterfront. Pick a project to fly to it, or drag to look around. Contours are drawn every 2 m.</p>
+      </header>
+
+      <div class="explorer">
+        <ol class="explorer__list" id="project-list" aria-label="Projects"></ol>
+
+        <div class="explorer__stage" id="explorer-stage">
+          <canvas class="explorer__canvas" id="explorer-canvas" role="img" aria-label="3D site model of a waterfront town showing eight home and office projects."></canvas>
+          <div class="explorer__labels" id="explorer-labels"></div>
+          <div class="explorer__legend" aria-hidden="true">
+            <span class="legend__item"><i class="legend__line legend__line--minor"></i>Contour 2 m</span>
+            <span class="legend__item"><i class="legend__line legend__line--index"></i>Index 10 m</span>
+            <span class="legend__item"><i class="legend__line legend__line--road"></i>Roadway</span>
+            <span class="legend__scale"><i></i>40 m</span>
+          </div>
+          <div class="explorer__controls">
+            <button type="button" id="ex-zoom-in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+            <button type="button" id="ex-zoom-out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+            <button type="button" id="ex-reset" class="explorer__reset">Overview</button>
+          </div>
+          <p class="explorer__hint" aria-hidden="true">Drag to orbit</p>
+        </div>
+
+        <article class="explorer__detail" id="project-detail" aria-live="polite"></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- S-201 · Calculations -->
+  <section class="section" id="load-lab" aria-labelledby="lab-title">
+    <div class="wrap">
+      <header class="section__head section__head--split">
+        <div>
+          <p class="sheet-tag"><span>S-201</span>Load Lab</p>
+          <h2 id="lab-title">Check a floor beam yourself.</h2>
+        </div>
+        <p class="section__lede">This is the first calculation every structural engineer learns by hand: a floor beam in a house or an office. Drag the load along the beam, change the span or the section, and watch the bending moment and deflection respond. We run the same checks, and thousands more, on every member we stamp.</p>
+      </header>
+
+      <div class="lab">
+        <form class="lab__controls" id="lab-form" aria-label="Beam inputs">
+          <div class="range">
+            <div class="range__top"><label for="lab-span">Span, L</label><output id="lab-span-out" for="lab-span">8.0 m</output></div>
+            <input type="range" id="lab-span" min="3" max="20" step="0.5" value="8">
+          </div>
+          <div class="range">
+            <div class="range__top"><label for="lab-load">Point load, P</label><output id="lab-load-out" for="lab-load">60 kN</output></div>
+            <input type="range" id="lab-load" min="5" max="400" step="5" value="60">
+          </div>
+          <div class="range">
+            <div class="range__top"><label for="lab-pos">Load position, a</label><output id="lab-pos-out" for="lab-pos">3.2 m</output></div>
+            <input type="range" id="lab-pos" min="5" max="95" step="1" value="40">
+          </div>
+          <div class="field">
+            <label for="lab-section">Section</label>
+            <div class="select">
+              <select id="lab-section"></select>
+            </div>
+            <p class="lab__secinfo" id="lab-secinfo"></p>
+          </div>
+          <button class="btn btn--ghost btn--block" type="button" id="lab-suggest">Find a section that passes</button>
+          <p class="lab__msg" id="lab-msg" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="lab__stage">
+          <canvas class="lab__canvas" id="lab-canvas" role="img" aria-label="Diagram of a simply supported beam with a point load, its deflected shape and bending moment diagram."></canvas>
+        </div>
+
+        <dl class="lab__results" id="lab-results">
+          <div class="res"><dt>Reactions R<sub>A</sub> / R<sub>B</sub></dt><dd data-out="reactions">–</dd></div>
+          <div class="res"><dt>Max moment M<sub>f</sub></dt><dd data-out="moment">–</dd></div>
+          <div class="res"><dt>Moment check M<sub>f</sub> / M<sub>r</sub></dt><dd><span data-out="util">–</span> <span class="pill" data-out="util-pill">–</span></dd></div>
+          <div class="res"><dt>Max deflection δ</dt><dd data-out="defl">–</dd></div>
+          <div class="res"><dt>Deflection check, limit L/360</dt><dd><span data-out="ratio">–</span> <span class="pill" data-out="defl-pill">–</span></dd></div>
+        </dl>
+        <p class="lab__note">Simply supported beam with one point load. Linear-elastic, self-weight ignored, compression flange assumed fully braced. Section properties are indicative. For illustration only, not for design.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- G-003 · Delivery -->
+  <section class="section" id="process" aria-labelledby="process-title">
+    <div class="wrap">
+      <header class="section__head section__head--split">
+        <div>
+          <p class="sheet-tag"><span>G-003</span>Delivery</p>
+          <h2 id="process-title">From first sketch to move-in day.</h2>
+        </div>
+        <p class="section__lede">Homes and offices move through the same five phases. One project architect leads from kickoff to handover, with the structural and MEP leads beside them the whole way.</p>
+      </header>
+
+      <ol class="steps">
+        <li class="step">
+          <div class="step__rule" aria-hidden="true"><span>Brief</span></div>
+          <p class="step__n">01</p>
+          <h3>Brief and feasibility</h3>
+          <p>Site and zoning analysis, a budget check, and a written brief that sets goals for space, energy and cost.</p>
+          <p class="step__dur">2–6 weeks</p>
+        </li>
+        <li class="step">
+          <div class="step__rule" aria-hidden="true"><span>SD</span></div>
+          <p class="step__n">02</p>
+          <h3>Schematic design</h3>
+          <p>Plans and massing, the structural system, and an MEP strategy tested against an early energy model.</p>
+          <p class="step__dur">1–3 months</p>
+        </li>
+        <li class="step">
+          <div class="step__rule" aria-hidden="true"><span>DD</span></div>
+          <p class="step__n">03</p>
+          <h3>Design development</h3>
+          <p>Architecture, structure and MEP coordinated in one 3D model, with clash detection before drawings are issued.</p>
+          <p class="step__dur">2–4 months</p>
+        </li>
+        <li class="step">
+          <div class="step__rule" aria-hidden="true"><span>CD</span></div>
+          <p class="step__n">04</p>
+          <h3>Permit drawings</h3>
+          <p>Stamped construction documents and specifications, the permit submission, and responses to plan-review comments.</p>
+          <p class="step__dur">2–5 months</p>
+        </li>
+        <li class="step">
+          <div class="step__rule" aria-hidden="true"><span>Built</span></div>
+          <p class="step__n">05</p>
+          <h3>Construction and handover</h3>
+          <p>Site visits, RFIs and submittal reviews, MEP commissioning, and as-built records at move-in.</p>
+          <p class="step__dur">Duration of construction</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- G-004 · Firm -->
+  <section class="section" id="firm" aria-labelledby="firm-title">
+    <div class="wrap">
+      <div class="firm">
+        <div class="firm__text">
+          <p class="sheet-tag"><span>G-004</span>The firm</p>
+          <h2 id="firm-title">Employee-owned since 2011.</h2>
+          <p>Northspan started in 1998 as a four-person practice designing houses in Seattle. Today 640 architects, structural engineers and MEP engineers work from seven offices across the western U.S. and Alaska.</p>
+          <p>Because the firm is owned by the people who work here, we measure ourselves by how well our buildings perform and how often clients come back. Most of our work is homes, apartment buildings and offices for owners, developers and tenants we have worked with for years.</p>
+          <ul class="certs" aria-label="Certifications">
+            <li>ISO 9001:2015</li>
+            <li>LEED APs on staff</li>
+            <li>Certified Passive House designers</li>
+            <li>100% ESOP</li>
+          </ul>
+        </div>
+        <dl class="facts">
+          <div><dt>Founded</dt><dd>1998</dd></div>
+          <div><dt>People</dt><dd>640</dd></div>
+          <div><dt>Licensed architects</dt><dd>96</dd></div>
+          <div><dt>Licensed PE and SE</dt><dd>148</dd></div>
+          <div><dt>Offices</dt><dd>7</dd></div>
+          <div><dt>Buildings in design</dt><dd>210</dd></div>
+        </dl>
+      </div>
+
+      <ul class="values">
+        <li>
+          <h3>Coordinated before construction</h3>
+          <p>Architecture, structure and MEP are checked for clashes in 3D before drawings go out, so trades don't find conflicts on site.</p>
+        </li>
+        <li>
+          <h3>Designed for the whole life</h3>
+          <p>We report energy use, embodied carbon and 30-year operating cost next to first cost, so owners can compare options on what they will actually pay.</p>
+        </li>
+        <li>
+          <h3>One accountable lead</h3>
+          <p>You get one project architect and one phone number. They stay with your building from the first meeting to handover.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- G-005 · Careers -->
+  <section class="section section--band" id="careers" aria-labelledby="careers-title">
+    <div class="wrap careers">
+      <div class="careers__intro">
+        <p class="sheet-tag"><span>G-005</span>Careers</p>
+        <h2 id="careers-title">Design buildings. Then go watch them go up.</h2>
+        <p>Our architects and engineers visit their buildings during construction from their first year. We pay for licensing exams, match conference travel, and every employee becomes an owner after one year.</p>
+      </div>
+      <ul class="roles" aria-label="Open roles">
+        <li><a href="#contact" data-type="careers"><span class="roles__t">Project Architect</span><span class="roles__m">Portland · Hybrid</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a></li>
+        <li><a href="#contact" data-type="careers"><span class="roles__t">Structural Engineer, Buildings</span><span class="roles__m">Seattle · Hybrid</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a></li>
+        <li><a href="#contact" data-type="careers"><span class="roles__t">Mechanical Engineer, MEP</span><span class="roles__m">Seattle · Hybrid</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a></li>
+        <li><a href="#contact" data-type="careers"><span class="roles__t">Electrical Engineer</span><span class="roles__m">Denver · Hybrid</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a></li>
+        <li><a href="#contact" data-type="careers"><span class="roles__t">Interior Designer</span><span class="roles__m">Seattle · On site</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a></li>
+        <li><a href="#contact" data-type="careers"><span class="roles__t">BIM Coordinator</span><span class="roles__m">Boise · Hybrid</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- G-006 · Contact -->
+  <section class="section" id="contact" aria-labelledby="contact-title">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="sheet-tag"><span>G-006</span>Contact</p>
+        <h2 id="contact-title">Tell us about your building.</h2>
+      </header>
+
+      <div class="contact">
+        <form class="form" id="inquiry" novalidate>
+          <div class="form__row">
+            <div class="field">
+              <label for="f-name">Name</label>
+              <input id="f-name" name="name" autocomplete="name" required>
+              <p class="field__error" id="f-name-err"></p>
+            </div>
+            <div class="field">
+              <label for="f-org">Agency or company</label>
+              <input id="f-org" name="organization" autocomplete="organization">
+            </div>
+          </div>
+          <div class="form__row">
+            <div class="field">
+              <label for="f-email">Work email</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" required>
+              <p class="field__error" id="f-email-err"></p>
+            </div>
+            <div class="field">
+              <label for="f-phone">Phone <span class="opt">optional</span></label>
+              <input id="f-phone" name="phone" type="tel" autocomplete="tel">
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-type">Project type</label>
+            <div class="select">
+              <select id="f-type" name="type" required>
+                <option value="">Choose one</option>
+                <option value="home">Custom home or addition</option>
+                <option value="multifamily">Townhomes or apartments</option>
+                <option value="office">New office building</option>
+                <option value="fitout">Office fit-out or renovation</option>
+                <option value="retrofit">Seismic retrofit</option>
+                <option value="careers">Careers</option>
+              </select>
+            </div>
+            <p class="field__error" id="f-type-err"></p>
+          </div>
+          <fieldset class="field chips">
+            <legend>Where is the project now?</legend>
+            <label class="chip"><input type="radio" name="phase" value="planning" checked><span>Planning</span></label>
+            <label class="chip"><input type="radio" name="phase" value="design"><span>In design</span></label>
+            <label class="chip"><input type="radio" name="phase" value="construction"><span>In construction</span></label>
+            <label class="chip"><input type="radio" name="phase" value="unsure"><span>Not sure yet</span></label>
+          </fieldset>
+          <div class="field">
+            <label for="f-msg">Project details</label>
+            <textarea id="f-msg" name="message" rows="5" required placeholder="Site location, building type and size, budget, schedule, and anything else we should know."></textarea>
+            <p class="field__error" id="f-msg-err"></p>
+          </div>
+          <div class="form__foot">
+            <button class="btn btn--accent" type="submit">Send request <svg class="btn__arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>
+            <p class="form__note">A project principal replies within two business days.</p>
+          </div>
+          <div class="form__status" id="form-status" role="status" aria-live="polite" hidden></div>
+        </form>
+
+        <aside class="contact__aside" aria-label="Contact details">
+          <div class="contact__block">
+            <p class="label">Proposals and RFQs</p>
+            <p class="contact__big" id="contact-email">proposals@northspan.example</p>
+            <button class="btn btn--small" type="button" data-copy="proposals@northspan.example">Copy email</button>
+          </div>
+          <div class="contact__block">
+            <p class="label">Main office</p>
+            <p class="contact__big">+1 (206) 555-0148</p>
+            <p>Seattle, Washington<br>Mon–Fri, 7:30–17:30 PT</p>
+          </div>
+          <div class="contact__block">
+            <p class="label">Offices</p>
+            <ul class="offices">
+              <li>Seattle <span>HQ</span></li>
+              <li>Portland</li>
+              <li>Boise</li>
+              <li>Denver</li>
+              <li>Salt Lake City</li>
+              <li>Sacramento</li>
+              <li>Anchorage</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <div class="footer__brand">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3 9.5 29M16 3l6.5 26" class="brand__pylon"/>
+        <path d="M16 6 2 21M16 6l14 15M16 9.5 6.5 21M16 9.5 25.5 21" class="brand__cables"/>
+        <path d="M1 21h30" class="brand__deck"/>
+      </svg>
+      <p><strong>Northspan</strong><br>Architecture, structure and MEP for homes and offices since 1998.</p>
+    </div>
+    <nav class="footer__nav" aria-label="Footer">
+      <a href="#services">Services</a>
+      <a href="#buildings">Buildings</a>
+      <a href="#projects">Projects</a>
+      <a href="#load-lab">Load Lab</a>
+      <a href="#process">Process</a>
+      <a href="#firm">Firm</a>
+      <a href="#careers">Careers</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="footer__meta">
+      <p>© <span id="year">2026</span> Northspan Engineering</p>
+      <p class="footer__sample">Sample firm. Projects, figures and contact details are placeholder content.</p>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
