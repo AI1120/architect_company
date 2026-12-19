@@ -1,4 +1,4 @@
-// Hero scene: Harborview Tower, a 14-storey office, and a row of family homes on the waterfront.
+// Hero scene: an illustrative 14-story office tower and a row of family homes on the waterfront.
 // They are built stage by stage on load (foundations, structure, MEP, envelope) with a day/night mood
 // tied to the site theme and a draggable split between the complete design model and the as-built state.
 import * as THREE from './lib/three.js';
@@ -328,7 +328,7 @@ function coastZ(x) {
   return SHORE + away * (60 * (fbm(x * 0.0016 + 3.7, 1.3, 4) - 0.5) + 30 * Math.sin(x * 0.0021));
 }
 
-// ---------- Harborview Tower: podium, 12-storey office tower, concrete core, steel frame ----------
+// ---------- Office tower: podium, 12-story office tower, concrete core, steel frame ----------
 const T = { x0: 0, x1: 42, z0: -14, z1: 14 };
 const POD = { x0: -6, x1: 48, z0: -20, z1: 20 };
 const CORE = { x0: 16.8, x1: 25.2, z0: -4.67, z1: 4.67 };
@@ -1267,15 +1267,20 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   const fontReady = document.fonts && document.fonts.load ? document.fonts.load('500 56px "IBM Plex Mono"').catch(() => null) : Promise.resolve();
   Promise.race([fontReady, new Promise((r) => setTimeout(r, 2500))]).then(() => {
     const roofTop = lvl(NF) + 4.35;
-    makeLabel('HARBORVIEW TOWER · 14 STOREYS', 3.4, new THREE.Vector3(21, roofTop + 18, T.z1));
-    makeLabel(`HEIGHT ${(roofTop - LAND_Y).toFixed(1)} m`, 2.6, new THREE.Vector3(POD.x0 - 11, (LAND_Y + roofTop) / 2, POD.z1 + 2), Math.PI / 2);
-    makeLabel(`ROOF +${lvl(NF).toFixed(2)}`, 2.0, new THREE.Vector3(POD.x0 - 15, lvl(NF), POD.z1 + 2));
-    makeLabel(`LEVEL 7 +${lvl(7).toFixed(2)}`, 2.0, new THREE.Vector3(POD.x0 - 15.5, lvl(7), POD.z1 + 2));
-    makeLabel(`GROUND +${(LAND_Y + 0.3).toFixed(2)}`, 2.0, new THREE.Vector3(POD.x0 - 15.5, LAND_Y + 1.4, POD.z1 + 2));
-    makeLabel('42.00 m · GRID 8.40 m', 2.2, new THREE.Vector3(21, roofTop + 10.4, T.z1));
+    // Scene units are metres; blueprint labels read in feet and inches.
+    const ftin = (m) => {
+      const t = Math.round(m * 39.3701);
+      return `${Math.floor(t / 12)}'-${t % 12}"`;
+    };
+    makeLabel('OFFICE TOWER · 14 STORIES', 3.4, new THREE.Vector3(21, roofTop + 18, T.z1));
+    makeLabel(`HEIGHT ${ftin(roofTop - LAND_Y)}`, 2.6, new THREE.Vector3(POD.x0 - 11, (LAND_Y + roofTop) / 2, POD.z1 + 2), Math.PI / 2);
+    makeLabel(`ROOF +${ftin(lvl(NF))}`, 2.0, new THREE.Vector3(POD.x0 - 15, lvl(NF), POD.z1 + 2));
+    makeLabel(`LEVEL 7 +${ftin(lvl(7))}`, 2.0, new THREE.Vector3(POD.x0 - 15.5, lvl(7), POD.z1 + 2));
+    makeLabel(`GROUND +${ftin(LAND_Y + 0.3)}`, 2.0, new THREE.Vector3(POD.x0 - 15.5, LAND_Y + 1.4, POD.z1 + 2));
+    makeLabel(`${ftin(42)} · GRID ${ftin(8.4)}`, 2.2, new THREE.Vector3(21, roofTop + 10.4, T.z1));
     'ABCDEF'.split('').forEach((ch, i) => makeLabel(ch, 2.2, new THREE.Vector3(XS[i], roofTop + 13.6, T.z1)));
-    makeLabel('STEEL FRAME · CONCRETE CORE · 4.2 m FLOOR TO FLOOR', 2.0, new THREE.Vector3(21, lvl(9), T.z1 + 3));
-    makeLabel('TIMBER-FRAME HOMES · 225 m² EACH', 2.0, new THREE.Vector3(120, LAND_Y + 11, 44));
+    makeLabel(`STEEL FRAME · CONCRETE CORE · ${ftin(4.2)} FLOOR TO FLOOR`, 2.0, new THREE.Vector3(21, lvl(9), T.z1 + 3));
+    makeLabel('WOOD-FRAME HOMES · 2,400 SF EACH', 2.0, new THREE.Vector3(120, LAND_Y + 11, 44));
     applyMood(easeInOutCubic(moodT));
   });
 
@@ -1326,7 +1331,7 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   let lightsOn = 0;
   let trafficOn = 0;
   let lastStatus = '';
-  const DONE_STATUS = 'Harborview Tower · 14-storey office · Architecture, structure and MEP';
+  const DONE_STATUS = 'Illustrative model · 14-story office · Architecture, structure and MEP';
   const status = (text) => {
     if (text !== lastStatus) {
       lastStatus = text;

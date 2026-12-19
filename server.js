@@ -14,6 +14,8 @@ const types = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.avif': 'image/avif',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
@@ -36,4 +38,4 @@ http
       res.end(data);
     });
   })
-  .listen(port, () => console.log(`Northspan site running at http://localhost:${port}`));
+  .listen(port, () => console.log(`OPJR Architect site running at http://localhost:${port}`));

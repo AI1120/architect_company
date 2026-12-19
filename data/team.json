@@ -1,0 +1,43 @@
+{
+  "_help": "Team cards on the About section, shown in this order. Keep 2 to 10 people. Every person needs a role and a responsibility. Leave name empty for a role whose person is not named yet. Photos go in images/team/ (square, at least 480 x 480 px). Keys starting with _ are notes and are never shown. Run `npm run team:check` after editing. Full guide: README.md, 'Updating the team'.",
+  "members": [
+    {
+      "name": "Orlando Perez Jr.",
+      "role": "Principal architect",
+      "responsibility": "Leads every project from the first meeting to handover, and signs and seals the architectural drawings.",
+      "photo": "",
+      "details": ["Florida architect since 1992", "License AR0014354"],
+      "email": "",
+      "phone": "",
+      "linkedin": "",
+      "_source": "Florida DBPR license AR0014354, first licensed 12/03/1992; qualifying architect for OPJR Architect, LLC since 07/21/2021 (myfloridalicense.com)."
+    },
+    {
+      "name": "Mirtha U. Perez",
+      "role": "Manager",
+      "responsibility": "Manages the company and its business administration.",
+      "photo": "",
+      "details": [],
+      "email": "",
+      "phone": "",
+      "linkedin": "",
+      "_source": "Listed as Manager in the Florida Division of Corporations (Sunbiz) filings, document L21000006450. Confirm on search.sunbiz.org."
+    },
+    {
+      "name": "",
+      "role": "Structural engineer",
+      "responsibility": "Structural design and calculations, coordinated with the architecture.",
+      "photo": "",
+      "details": [],
+      "_source": "Open: replace with a real person and their license, or delete this entry."
+    },
+    {
+      "name": "",
+      "role": "MEP engineer",
+      "responsibility": "Mechanical, electrical and plumbing design, coordinated with the architecture.",
+      "photo": "",
+      "details": [],
+      "_source": "Open: replace with a real person and their license, or delete this entry."
+    }
+  ]
+}

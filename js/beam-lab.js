@@ -1,16 +1,17 @@
-// Load Lab: simply supported beam, single point load. Closed-form statics and elastic deflection.
+// Load Lab: simply supported beam, single point load. Closed-form statics and elastic deflection, in US units.
 
-// Indicative properties. E in MPa, I in mm^4, Mr (factored moment resistance) in kN·m.
+// Indicative properties. E in ksi, I in in⁴, phiMn (design moment strength) in kip-ft.
 // Ordered from least to most capable, which is the order "Find a section" tries them in.
 const SECTIONS = [
-  { id: 'lvl', name: 'LVL beam, 2 × 45 × 356', E: 13800, I: 3.384e8, Mr: 56, note: 'Home floor beam or header · E 13.8 GPa · I 338 × 10⁶ mm⁴ · Mr 56 kN·m' },
-  { id: 'glulam', name: 'Glulam 175 × 608, 24f-E', E: 12400, I: 3.278e9, Mr: 290, note: 'Mass-timber office · E 12.4 GPa · I 3,278 × 10⁶ mm⁴ · Mr 290 kN·m' },
-  { id: 'w410', name: 'Steel W410 × 60, 350W', E: 200000, I: 216e6, Mr: 375, note: 'Office floor beam · E 200 GPa · I 216 × 10⁶ mm⁴ · Mr 375 kN·m' },
-  { id: 'rc', name: 'Concrete beam 400 × 800', E: 27000, I: 6.8e9, Mr: 650, note: 'Podium transfer beam · E 27 GPa · cracked I 6,800 × 10⁶ mm⁴ · Mr 650 kN·m' },
-  { id: 'w610', name: 'Steel W610 × 101, 350W', E: 200000, I: 764e6, Mr: 914, note: 'Office girder · E 200 GPa · I 764 × 10⁶ mm⁴ · Mr 914 kN·m' },
+  { id: 'lvl', name: 'LVL beam, 2-ply 1¾ × 14 in.', E: 2000, I: 800, phiMn: 41, note: 'Home floor beam or header · E 2,000 ksi · I 800 in⁴ · φMn 41 kip-ft' },
+  { id: 'glulam', name: 'Glulam 6¾ × 24 in., 24F-V4', E: 1800, I: 7776, phiMn: 214, note: 'Long-span floor or roof beam · E 1,800 ksi · I 7,776 in⁴ · φMn 214 kip-ft' },
+  { id: 'w16', name: 'Steel W16×40, A992', E: 29000, I: 518, phiMn: 274, note: 'Office floor beam · E 29,000 ksi · I 518 in⁴ · φMn 274 kip-ft' },
+  { id: 'rc', name: 'Concrete beam 16 × 32 in.', E: 4030, I: 16300, phiMn: 480, note: 'Podium transfer beam · 5,000 psi · E 4,030 ksi · cracked I 16,300 in⁴ · φMn 480 kip-ft' },
+  { id: 'w24', name: 'Steel W24×68, A992', E: 29000, I: 1830, phiMn: 664, note: 'Office girder · E 29,000 ksi · I 1,830 in⁴ · φMn 664 kip-ft' },
 ];
 const LIMIT = 360;
 
+// L in ft, P in kips. Moments in kip-ft; deflections in inches (x measured in inches).
 export function solveBeam(L, P, frac, sec) {
   const a = L * frac;
   const b = L - a;
@@ -18,18 +19,17 @@ export function solveBeam(L, P, frac, sec) {
   const Rb = (P * a) / L;
   const M = (P * a * b) / L;
   const EI = sec.E * sec.I;
-  const Pn = P * 1000;
-  const Lm = L * 1000;
-  const am = a * 1000;
-  const bm = b * 1000;
-  const deflAt = (xm) =>
-    xm <= am
-      ? (Pn * bm * xm * (Lm * Lm - bm * bm - xm * xm)) / (6 * EI * Lm)
-      : (Pn * am * (Lm - xm) * (Lm * Lm - am * am - (Lm - xm) ** 2)) / (6 * EI * Lm);
-  const short = Math.min(am, bm);
-  const dmax = (Pn * short * Math.pow(Lm * Lm - short * short, 1.5)) / (9 * Math.sqrt(3) * EI * Lm);
-  const xMax = am >= bm ? Math.sqrt((Lm * Lm - bm * bm) / 3) : Lm - Math.sqrt((Lm * Lm - am * am) / 3);
-  return { a, b, Ra, Rb, M, dmax, xMax: xMax / 1000, deflAt, util: M / sec.Mr, ratio: Lm / dmax, limit: Lm / LIMIT };
+  const Li = L * 12;
+  const ai = a * 12;
+  const bi = b * 12;
+  const deflAt = (xi) =>
+    xi <= ai
+      ? (P * bi * xi * (Li * Li - bi * bi - xi * xi)) / (6 * EI * Li)
+      : (P * ai * (Li - xi) * (Li * Li - ai * ai - (Li - xi) ** 2)) / (6 * EI * Li);
+  const short = Math.min(ai, bi);
+  const dmax = (P * short * Math.pow(Li * Li - short * short, 1.5)) / (9 * Math.sqrt(3) * EI * Li);
+  const xMax = ai >= bi ? Math.sqrt((Li * Li - bi * bi) / 3) : Li - Math.sqrt((Li * Li - ai * ai) / 3);
+  return { a, b, Ra, Rb, M, dmax, xMax: xMax / 12, deflAt, util: M / sec.phiMn, ratio: Li / dmax, limit: Li / LIMIT };
 }
 
 const fmt = (v, d = 1) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -52,7 +52,7 @@ export function createBeamLab(root) {
     o.textContent = s.name;
     sel.appendChild(o);
   }
-  sel.value = 'w410';
+  sel.value = 'w16';
 
   const state = () => ({
     L: Number(span.value),
@@ -96,12 +96,13 @@ export function createBeamLab(root) {
     geom = { x0, x1, L, beamY };
     const mono = (size, weight = 500) => `${weight} ${size}px "IBM Plex Mono", ui-monospace, monospace`;
 
-    // 1 m grid along the span
+    // Grid along the span: every foot (every 2 ft on long spans), heavier every 10 ft
     ctx.lineWidth = 1;
-    for (let m = 0; m <= L + 1e-6; m += 1) {
+    const gridStep = L > 32 ? 2 : 1;
+    for (let m = 0; m <= L + 1e-6; m += gridStep) {
       const x = Math.round(sx(m)) + 0.5;
-      ctx.strokeStyle = m % 5 === 0 ? c.line2 : c.line;
-      ctx.globalAlpha = m % 5 === 0 ? 0.8 : 0.5;
+      ctx.strokeStyle = m % 10 === 0 ? c.line2 : c.line;
+      ctx.globalAlpha = m % 10 === 0 ? 0.8 : 0.5;
       ctx.beginPath();
       ctx.moveTo(x, loadTop - 10);
       ctx.lineTo(x, H - 12);
@@ -131,7 +132,7 @@ export function createBeamLab(root) {
     ctx.beginPath();
     const steps = 120;
     for (let i = 0; i <= steps; i++) {
-      const xm = (L * 1000 * i) / steps;
+      const xm = (L * 12 * i) / steps;
       const y = beamY + Math.min(r.deflAt(xm) * scale, H * 0.2);
       const x = x0 + (i / steps) * (x1 - x0);
       if (i === 0) ctx.moveTo(x, y);
@@ -147,7 +148,7 @@ export function createBeamLab(root) {
     ctx.fill();
     ctx.font = mono(11);
     ctx.textAlign = xdm > W * 0.7 ? 'right' : 'left';
-    ctx.fillText(`δ ${fmt(r.dmax)} mm`, xdm + (xdm > W * 0.7 ? -8 : 8), ydm + 15);
+    ctx.fillText(`δ ${fmt(r.dmax, 2)} in`, xdm + (xdm > W * 0.7 ? -8 : 8), ydm + 15);
 
     // Beam
     ctx.fillStyle = c.fg2;
@@ -186,8 +187,8 @@ export function createBeamLab(root) {
     ctx.fillStyle = c.fg2;
     ctx.font = mono(11);
     ctx.textAlign = 'center';
-    ctx.fillText(`RA ${fmt(r.Ra)} kN`, x0, beamY + 50);
-    ctx.fillText(`RB ${fmt(r.Rb)} kN`, x1, beamY + 50);
+    ctx.fillText(`RA ${fmt(r.Ra)} k`, x0, beamY + 50);
+    ctx.fillText(`RB ${fmt(r.Rb)} k`, x1, beamY + 50);
 
     // Point load arrow with grab handle
     ctx.strokeStyle = c.accent;
@@ -212,7 +213,7 @@ export function createBeamLab(root) {
     ctx.font = mono(12, 500);
     ctx.textAlign = xa < W * 0.2 ? 'left' : xa > W * 0.8 ? 'right' : 'center';
     const lx = xa < W * 0.2 ? xa + 14 : xa > W * 0.8 ? xa - 14 : xa;
-    ctx.fillText(`P ${fmt(P, 0)} kN`, lx, loadTop - 6 < 12 ? loadTop + 30 : loadTop - 6);
+    ctx.fillText(`P ${fmt(P, 0)} kips`, lx, loadTop - 6 < 12 ? loadTop + 30 : loadTop - 6);
 
     // Dimension strings: L, and a from the left support
     const dim = (xA, xB, y, label) => {
@@ -242,13 +243,13 @@ export function createBeamLab(root) {
         ctx.fillText(label, mid, y - 10);
       }
     };
-    dim(x0, x1, dimY, `L = ${fmt(L, 2)} m`);
-    if (r.a > 0.05) dim(x0, xa, dimY - 26, `a = ${fmt(r.a, 2)} m`);
+    dim(x0, x1, dimY, `L = ${fmt(L, 1)} ft`);
+    if (r.a > 0.15) dim(x0, xa, dimY - 26, `a = ${fmt(r.a, 1)} ft`);
 
     // Bending moment diagram, drawn on the tension side
-    const Mref = Math.max(sec.Mr, r.M) * 1.05;
+    const Mref = Math.max(sec.phiMn, r.M) * 1.05;
     const k = bmdMax / Mref;
-    const overM = r.M > sec.Mr;
+    const overM = r.M > sec.phiMn;
     ctx.fillStyle = overM ? c.bad : c.accent;
     ctx.globalAlpha = 0.22;
     ctx.beginPath();
@@ -268,7 +269,7 @@ export function createBeamLab(root) {
     ctx.lineTo(x1, bmdY);
     ctx.stroke();
     // capacity line
-    const yr = bmdY + sec.Mr * k;
+    const yr = bmdY + sec.phiMn * k;
     ctx.setLineDash([5, 4]);
     ctx.strokeStyle = c.fg2;
     ctx.beginPath();
@@ -281,25 +282,25 @@ export function createBeamLab(root) {
     ctx.textAlign = 'left';
     ctx.fillText('BENDING MOMENT', x0, bmdY - 8);
     ctx.textAlign = 'right';
-    ctx.fillText(`Mr ${fmt(sec.Mr, 0)} kN·m`, x1, yr + 14);
+    ctx.fillText(`φMn ${fmt(sec.phiMn, 0)} kip-ft`, x1, yr + 14);
     ctx.fillStyle = overM ? c.bad : c.accentText;
     ctx.font = mono(11, 500);
     ctx.textAlign = xa > W * 0.75 ? 'right' : 'left';
     const mlY = Math.min(bmdY + r.M * k + 16, H - 6);
-    ctx.fillText(`Mf ${fmt(r.M)} kN·m`, xa + (xa > W * 0.75 ? -8 : 8), mlY);
+    ctx.fillText(`Mu ${fmt(r.M)} kip-ft`, xa + (xa > W * 0.75 ? -8 : 8), mlY);
 
     // Results
-    out('reactions').textContent = `${fmt(r.Ra)} / ${fmt(r.Rb)} kN`;
-    out('moment').textContent = `${fmt(r.M)} kN·m`;
+    out('reactions').textContent = `${fmt(r.Ra)} / ${fmt(r.Rb)} kips`;
+    out('moment').textContent = `${fmt(r.M)} kip-ft`;
     out('util').textContent = `${fmt(r.util * 100, 0)}%`;
     pill(out('util-pill'), !overM, overM ? 'Over capacity' : 'OK');
-    out('defl').textContent = `${fmt(r.dmax)} mm`;
+    out('defl').textContent = `${fmt(r.dmax, 2)} in`;
     out('ratio').textContent = `L/${fmt(r.ratio, 0)}`;
     pill(out('defl-pill'), !over, over ? 'Too flexible' : 'OK');
 
-    $('lab-span-out').textContent = `${fmt(L)} m`;
-    $('lab-load-out').textContent = `${fmt(P, 0)} kN`;
-    $('lab-pos-out').textContent = `${fmt(r.a)} m`;
+    $('lab-span-out').textContent = `${fmt(L)} ft`;
+    $('lab-load-out').textContent = `${fmt(P, 0)} kips`;
+    $('lab-pos-out').textContent = `${fmt(r.a)} ft`;
     info.textContent = sec.note;
   }
 

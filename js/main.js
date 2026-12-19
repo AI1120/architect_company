@@ -1,8 +1,9 @@
-import { PROJECTS, BUILDINGS } from './data.js';
+import { PROJECTS, BUILDINGS, RECENT } from './data.js';
 import { createHero } from './hero.js';
 import { createExplorer } from './explorer.js';
 import { createBeamLab } from './beam-lab.js';
-import { createBuildingViewer } from './bim.js';
+import { createBuildingViewer } from './bim-viewer.js';
+import { loadTeam } from './team.js';
 
 // Point this at your form backend (Formspree, a serverless function, your CRM webhook) to deliver inquiries.
 // While it is empty the form validates and confirms in the page, but sends nothing.
@@ -37,7 +38,7 @@ toggle.addEventListener('click', () => {
   const next = isDark() ? 'light' : 'dark';
   root.setAttribute('data-theme', next);
   try {
-    localStorage.setItem('northspan-theme', next);
+    localStorage.setItem('opjr-theme', next);
   } catch (e) {
     /* storage unavailable: the choice lasts for this visit only */
   }
@@ -109,6 +110,12 @@ if (hero) themeListeners.add((d) => hero.setNight(d));
 else heroEl.classList.add('no-webgl');
 
 // ---------- Count-up figures ----------
+// Years licensed is computed from the licensure year, so it stays right as years pass.
+document.querySelectorAll('[data-since]').forEach((el) => {
+  const n = String(new Date().getFullYear() - Number(el.dataset.since));
+  el.dataset.count = n;
+  el.textContent = n;
+});
 if (!reducedMotion) {
   document.querySelectorAll('[data-count]').forEach((el) => {
     const end = Number(el.dataset.count);
@@ -140,7 +147,7 @@ const listButtons = PROJECTS.map((p, i) => {
     <span class="pj__n">${pad2(i + 1)}</span>
     <span class="pj__sector">${esc(p.sector)}</span>
     <span class="pj__name">${esc(p.name)}</span>
-    <span class="pj__meta">${esc(p.year)} · ${esc(p.value)}</span>
+    <span class="pj__meta">${esc(p.meta)}</span>
   </button>`;
   const btn = li.querySelector('button');
   btn.addEventListener('click', () => choose(i, true));
@@ -149,16 +156,15 @@ const listButtons = PROJECTS.map((p, i) => {
 });
 
 function renderDetail(p) {
-  const live = p.status !== 'Completed';
   detail.innerHTML = `
     <div class="pd__head">
       <p class="pd__kicker"><span>${esc(p.sector)}</span><span aria-hidden="true">·</span><span>${esc(p.type)}</span></p>
       <h3>${esc(p.name)}</h3>
       <p>${esc(p.summary)}</p>
-      <ul class="pd__scope" aria-label="Northspan scope">${p.scope.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <ul class="pd__scope" aria-label="Disciplines">${p.scope.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
     </div>
     <div>
-      <p class="pd__kicker pd__status"><span class="pill ${live ? 'pill--live' : 'pill--ok'}">${esc(p.status)} ${esc(p.year)}</span><span>Construction value ${esc(p.value)}</span></p>
+      <p class="pd__kicker pd__status"><span class="pill pill--live">Illustrative model</span><span>Representative building type</span></p>
       <dl class="pd__stats">${p.stats.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${p.building ? `<a class="btn btn--small pd__link" href="#buildings" data-building="${esc(p.building)}">See its architecture, structure and MEP</a>` : ''}
     </div>`;
@@ -183,9 +189,6 @@ const explorerObserver = new IntersectionObserver((entries) => {
     explorer = createExplorer({
       canvas: $('explorer-canvas'),
       stage,
-      labelsEl: $('explorer-labels'),
-      projects: PROJECTS,
-      onSelect: (i) => choose(i, false),
       dark: isDark(),
       reducedMotion,
     });
@@ -276,23 +279,44 @@ const bimObserver = new IntersectionObserver((entries) => {
 }, { rootMargin: '400px 0px' });
 bimObserver.observe(bimStage);
 
+// ---------- Recent work ----------
+const workGrid = $('work-grid');
+if (workGrid) {
+  workGrid.innerHTML = RECENT.map((p) => {
+    const size = `${p.size.toLocaleString('en-US')} sq ft${p.sizeNote ? ` ${p.sizeNote}` : ''}`;
+    // Real photos only. A project without one gets no figure at all.
+    const fig = p.photo
+      ? `<figure class="work__fig">
+        <img src="${esc(p.photo)}" alt="${esc(p.alt || p.name)}" loading="lazy" decoding="async">
+        ${p.photoCredit ? `<figcaption class="work__credit">${esc(p.photoCredit)}</figcaption>` : ''}
+      </figure>`
+      : '';
+    return `<li class="work${p.wide ? ' work--wide' : ''}${p.photo ? '' : ' work--nophoto'}">
+      ${fig}
+      <div class="work__body">
+        <p class="work__top"><span class="work__year">Permit ${esc(p.year)}</span><span class="pill ${p.done ? 'pill--ok' : 'pill--live'}">${esc(p.status)}</span></p>
+        <h3 class="work__name">${esc(p.name)}</h3>
+        <p class="work__meta">${esc(p.meta)}</p>
+        <p class="work__foot"><span class="work__size">${esc(size)}</span><span class="work__by">${esc(p.by)}</span></p>
+      </div>
+    </li>`;
+  }).join('');
+}
+
+// ---------- Team (data/team.json) ----------
+const teamGrid = $('team-grid');
+if (teamGrid) loadTeam(teamGrid);
+
 // ---------- Load Lab ----------
 const lab = createBeamLab($('load-lab'));
 themeListeners.add(() => lab.redraw());
-
-// ---------- Careers links preselect the inquiry type ----------
-document.querySelectorAll('a[data-type]').forEach((a) => {
-  a.addEventListener('click', () => {
-    $('f-type').value = a.dataset.type;
-  });
-});
 
 // ---------- Inquiry form ----------
 const form = $('inquiry');
 const formStatus = $('form-status');
 const checks = [
   ['f-name', (v) => v.trim().length > 1, 'Enter your name.'],
-  ['f-email', (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), 'Enter an email address, like name@agency.gov.'],
+  ['f-email', (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), 'Enter an email address, like name@example.com.'],
   ['f-type', (v) => v !== '', 'Choose the type of project.'],
   ['f-msg', (v) => v.trim().length >= 10, 'Add a sentence or two about the project.'],
 ];
@@ -321,7 +345,7 @@ form.addEventListener('submit', async (e) => {
     return;
   }
   const data = Object.fromEntries(new FormData(form));
-  const ref = `NS-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const ref = `OPJR-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
   formStatus.hidden = false;
   if (!FORM_ENDPOINT) {
     formStatus.innerHTML = `<strong>Request ready, reference ${ref}</strong>
@@ -338,11 +362,11 @@ form.addEventListener('submit', async (e) => {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     formStatus.innerHTML = `<strong>Request received, reference ${ref}</strong>
-      <p>A project principal will reply to ${esc(data.email)} within two business days.</p>`;
+      <p>Orlando Perez Jr. will reply to ${esc(data.email)} as soon as possible.</p>`;
     form.reset();
   } catch (err) {
     formStatus.innerHTML = `<strong>Your request did not go through</strong>
-      <p>Check your connection and try again, or email proposals@northspan.example directly.</p>`;
+      <p>Check your connection and try again, or call +1 (904) 965-3343.</p>`;
   } finally {
     submit.disabled = false;
   }
