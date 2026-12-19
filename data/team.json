@@ -1,43 +1,95 @@
 {
-  "_help": "Team cards on the About section, shown in this order. Keep 2 to 10 people. Every person needs a role and a responsibility. Leave name empty for a role whose person is not named yet. Photos go in images/team/ (square, at least 480 x 480 px). Keys starting with _ are notes and are never shown. Run `npm run team:check` after editing. Full guide: README.md, 'Updating the team'.",
+  "_help": "Team cards on the About section, shown in this order. Keep 2 to 10 people. Every person needs a role and a responsibility. Leave name empty for a role whose person is not named yet. Photos go in images/team/ (square, at least 480 x 480 px): to swap in a real photo, save it over the sample file with the same name. Keys starting with _ are notes and are never shown. Entries marked _sample are made-up placeholders: replace or delete them before the site goes live. Run `npm run team:check` after editing. Full guide: README.md, 'Updating the team'.",
   "members": [
     {
       "name": "Orlando Perez Jr.",
       "role": "Principal architect",
       "responsibility": "Leads every project from the first meeting to handover, and signs and seals the architectural drawings.",
-      "photo": "",
+      "photo": "images/team/orlando-perez-jr.jpg",
       "details": ["Florida architect since 1992", "License AR0014354"],
       "email": "",
       "phone": "",
       "linkedin": "",
+      "_samplePhoto": "Illustration, not a photo. Save a real photo over images/team/orlando-perez-jr.jpg.",
       "_source": "Florida DBPR license AR0014354, first licensed 12/03/1992; qualifying architect for OPJR Architect, LLC since 07/21/2021 (myfloridalicense.com)."
     },
     {
       "name": "Mirtha U. Perez",
       "role": "Manager",
       "responsibility": "Manages the company and its business administration.",
-      "photo": "",
+      "photo": "images/team/mirtha-perez.jpg",
       "details": [],
       "email": "",
       "phone": "",
       "linkedin": "",
+      "_samplePhoto": "Illustration, not a photo. Save a real photo over images/team/mirtha-perez.jpg.",
       "_source": "Listed as Manager in the Florida Division of Corporations (Sunbiz) filings, document L21000006450. Confirm on search.sunbiz.org."
     },
     {
-      "name": "",
+      "name": "Daniel Reyes",
       "role": "Structural engineer",
-      "responsibility": "Structural design and calculations, coordinated with the architecture.",
-      "photo": "",
-      "details": [],
-      "_source": "Open: replace with a real person and their license, or delete this entry."
+      "responsibility": "Structural design, calculations and connection details for every project, coordinated with the architecture.",
+      "photo": "images/team/daniel-reyes.jpg",
+      "details": ["Wood, masonry and steel structures", "Wind and flood-zone design"],
+      "email": "",
+      "phone": "",
+      "linkedin": "",
+      "_sample": "Made-up placeholder. Replace with a real person or delete before the site goes live."
     },
     {
-      "name": "",
+      "name": "Priya Nair",
       "role": "MEP engineer",
-      "responsibility": "Mechanical, electrical and plumbing design, coordinated with the architecture.",
-      "photo": "",
+      "responsibility": "Mechanical, electrical and plumbing design, load calculations and energy code compliance.",
+      "photo": "images/team/priya-nair.jpg",
+      "details": ["HVAC, power and plumbing systems"],
+      "email": "",
+      "phone": "",
+      "linkedin": "",
+      "_sample": "Made-up placeholder. Replace with a real person or delete before the site goes live."
+    },
+    {
+      "name": "Carlos Mendoza",
+      "role": "Project architect",
+      "responsibility": "Runs design development and construction documents, and coordinates the consultants' drawings.",
+      "photo": "images/team/carlos-mendoza.jpg",
+      "details": ["Homes and small commercial buildings"],
+      "email": "",
+      "phone": "",
+      "linkedin": "",
+      "_sample": "Made-up placeholder. Replace with a real person or delete before the site goes live."
+    },
+    {
+      "name": "Sofia Alvarez",
+      "role": "Permit coordinator",
+      "responsibility": "Prepares permit submittals and tracks plan review comments through to approval.",
+      "photo": "images/team/sofia-alvarez.jpg",
+      "details": ["Building permits and plan review"],
+      "email": "",
+      "phone": "",
+      "linkedin": "",
+      "_sample": "Made-up placeholder. Replace with a real person or delete before the site goes live."
+    },
+    {
+      "name": "Marcus Bell",
+      "role": "BIM coordinator",
+      "responsibility": "Keeps the shared 3D model current and runs clash checks before drawings are issued.",
+      "photo": "images/team/marcus-bell.jpg",
+      "details": ["Coordinated 3D models"],
+      "email": "",
+      "phone": "",
+      "linkedin": "",
+      "_sample": "Made-up placeholder. Replace with a real person or delete before the site goes live."
+    },
+    {
+      "name": "Elena Petrova",
+      "role": "Construction administrator",
+      "responsibility": "Site visits, submittals and requests for information during construction, through to the certificate of occupancy.",
+      "photo": "images/team/elena-petrova.jpg",
       "details": [],
-      "_source": "Open: replace with a real person and their license, or delete this entry."
+      "email": "",
+      "phone": "",
+      "linkedin": "",
+      "_sample": "Made-up placeholder. Replace with a real person or delete before the site goes live."
     }
   ]
 }

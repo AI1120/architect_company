@@ -38,7 +38,7 @@ To show real work, replace the entries in `js/data.js` with your own projects. K
 - **Form delivery:** set `FORM_ENDPOINT` in `js/main.js` (Formspree, a serverless function or a CRM webhook). Until it is set, the form validates but sends nothing.
 - **Certificate of authorization:** if the firm's architecture business number (AA…) should appear in advertising, add it to the footer next to the license number.
 - **Recent work photos:** none could be found online. The county appraiser sites block automated access, and the firm's Facebook and Instagram need a login. Each card works without a photo. To add one, save a photo of that building, about 1200 px wide, as `images/work/<id>.jpg`. Then set `photo` and `photoCredit` on the matching entry in `RECENT` in `js/data.js`. Use only the firm's own photos, with the owner's permission, or the county appraiser's photo of that parcel.
-- **Team:** the About section has four cards, read from `data/team.json`. Orlando Perez Jr. (principal architect) is from the DBPR license record. Mirtha U. Perez (manager) is from third-party copies of the Sunbiz filing; confirm the name and title on search.sunbiz.org. Their responsibility lines are drafts written from those records; replace them with your own wording. The structural engineer and MEP engineer cards are open roles shown as "Name to come". No photos yet. See "Updating the team" below.
+- **Team:** the About section has eight cards, read from `data/team.json`. Orlando Perez Jr. (principal architect) is from the DBPR license record. Mirtha U. Perez (manager) is from third-party copies of the Sunbiz filing; confirm the name and title on search.sunbiz.org. Their responsibility lines are drafts written from those records. **The other six people (Daniel Reyes, Priya Nair, Carlos Mendoza, Sofia Alvarez, Marcus Bell, Elena Petrova) are made-up samples**, marked `_sample` in the JSON, and all eight portraits are illustrations, not photos. Replace or delete the samples before the site goes live; `npm run team:check` lists every sample still in the file. See "Updating the team" below.
 - **Project history:** client references, work from before 2020, and the principal's background.
 
 ## Run it
@@ -133,6 +133,7 @@ The team cards on the About section are built from `data/team.json`, with photos
 | `initials` | no | Overrides the automatic initials (first and last name; "Jr." and middle initials are skipped). |
 | `hidden` | no | `true` keeps the entry in the file but off the page. |
 | `_anything` | no | Any field starting with `_` is a private note (the file uses `_source` for where a fact came from). It is never shown. |
+| `_sample`, `_samplePhoto` | no | Mark a made-up sample person, or a real person whose photo is still a sample illustration. They show normally on the page; `npm run team:check` warns about each one until you remove the marker. |
 
 Example:
 
@@ -148,6 +149,10 @@ Example:
   "linkedin": ""
 }
 ```
+
+**Swap a sample photo for a real one:** save the real photo over the sample file, keeping the same name (for example `images/team/orlando-perez-jr.jpg`), then delete that person's `_samplePhoto` line. No other change is needed.
+
+**Replace a sample person:** change the name, role, responsibility and details, save their photo over the sample file (or under a new name and update `photo`), and delete the `_sample` line.
 
 **Remove a person:** delete their entry, or set `"hidden": true`. Delete their photo from `images/team/` too.
 

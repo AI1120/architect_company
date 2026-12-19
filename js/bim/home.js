@@ -276,7 +276,17 @@ export default function buildHome({ k, site, M }) {
   site.ctxHouse(31, -31, 0, 15, 11, 3.4);
   site.ctxHouse(-25, 3, Math.PI, 13, 11, 3.4, M.roofTile, M.stuccoCream);
   site.ctxHouse(42, 3, Math.PI, 14, 10, 3.4);
-  site.context({ n: 70, rMin: 48, rMax: 220, palms: 0.35, avoid: (x, z) => (z > -20 && z < -7) || (x > -34 && x < 52 && z > -40 && z < 22) });
+  // The rest of the neighbourhood: house rows backing onto each other, on back streets parallel to this one.
+  const lotArea = (x, z) => x > -40 && x < 58 && z > -42 && z < 24;
+  site.roadX(-87.5, -80.5, { walk: 2.0, center: 'none' });
+  site.roadX(52.5, 59.5, { walk: 2.0, center: 'none' });
+  site.roadX(122.5, 129.5, { walk: 2.0, center: 'none' });
+  const onRow = site.suburb([
+    { z: -100, ry: 0 }, { z: -68, ry: Math.PI }, { z: -31, ry: 0 }, { z: 3, ry: Math.PI },
+    { z: 40, ry: 0 }, { z: 72, ry: Math.PI }, { z: 110, ry: 0 }, { z: 142, ry: Math.PI },
+  ], { avoid: lotArea });
+  const streets = (z) => (z > -20 && z < -7) || Math.abs(z + 84) < 6 || Math.abs(z - 56) < 6 || Math.abs(z - 126) < 6;
+  site.context({ n: 70, rMin: 48, rMax: 230, palms: 0.35, avoid: (x, z) => streets(z) || lotArea(x, z) || onRow(x, z) });
 
   // ---- Pool terrace: timber deck under the cantilever, travertine around the pool, one step above the lawn ----
   const px0 = 18.6;

@@ -103,6 +103,8 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     uGlow: { value: new THREE.Color() },
     uSun: { value: new THREE.Color() },
     uSunDir: { value: new THREE.Vector3() },
+    uCloud: { value: 0 },
+    uCloudLight: { value: 1 },
   };
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(3000, 32, 16),
@@ -201,8 +203,9 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     c.near = 1;
     c.far = m.R * 6;
     c.updateProjectionMatrix();
-    fog.near = m.R * 2.5;
-    fog.far = m.R * 16;
+    // Midday air is clear: distant trees and houses keep their colour. Dusk haze closes in.
+    fog.near = m.R * (isDark ? 2.5 : 4);
+    fog.far = m.R * (isDark ? 16 : 30);
     renderer.shadowMap.needsUpdate = true;
   }
   function setBuilding(id, animate = true) {
@@ -228,6 +231,8 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     raw(skyU.uGlow.value, L.glow);
     raw(skyU.uSun.value, L.sunColor);
     skyU.uSunDir.value.set(...L.sunDir).normalize();
+    skyU.uCloud.value = L.cloud;
+    skyU.uCloudLight.value = L.cloudLight;
     raw(fog.color, L.horizon);
     hemi.color.set(L.hemiSky);
     hemi.groundColor.set(L.hemiGround);

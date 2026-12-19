@@ -222,11 +222,13 @@ const layersOn = { arch: true, struct: true, mep: true };
 function renderBuildingInfo() {
   const b = BUILDINGS[bimBuilding];
   bimInfo.innerHTML = `
-    <div class="bi__head">
-      <p class="pd__kicker"><span>Example</span><span aria-hidden="true">·</span><span>${esc(b.type)}</span></p>
-      <h3>${esc(b.name)}</h3>
+    <div class="bi__intro">
+      <div class="bi__head">
+        <p class="pd__kicker"><span>Example</span><span aria-hidden="true">·</span><span>${esc(b.type)}</span></p>
+        <h3>${esc(b.name)}</h3>
+      </div>
+      <dl class="bi__facts">${b.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     </div>
-    <dl class="bi__facts">${b.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     ${Object.keys(LAYER_NAMES).map((l) => `
       <section class="bi__card bi__card--${l}${layersOn[l] ? '' : ' is-off'}" data-layer="${l}">
         <h4><i aria-hidden="true"></i>${LAYER_NAMES[l]}</h4>

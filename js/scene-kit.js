@@ -822,6 +822,33 @@ export class Kit {
     }
     this.flatRoof(x0, x1, z0, z1, top, { parapet: 0.9, wall });
   }
+  // Rows of neighbouring homes on a loose street grid: hip-roofed and flat-roofed modern houses, some two-story,
+  // each with a yard tree or palm, so the land around a site reads as a neighbourhood. rows: [{ z, ry }]; a house
+  // with ry = 0 faces +z, ry = PI faces -z. Returns isNear(x, z), true on a house row, to keep trees off the roofs.
+  suburb(rows, { x0 = -220, x1 = 220, lot = 27, avoid = () => false } = {}) {
+    const M = this.M;
+    const walls = [M.stucco, M.stuccoCream, M.stuccoGrey, M.stucco, M.stuccoCream];
+    for (const { z, ry = 0 } of rows) {
+      const front = Math.cos(ry);
+      for (let x = x0 + this.r(0, lot); x < x1; x += lot + this.r(-4, 4)) {
+        const w = this.r(11, 16);
+        const d = this.r(9, 12);
+        if (this.rng() < 0.08 || avoid(x, z) || avoid(x - w / 2 - 3, z) || avoid(x + w / 2 + 3, z)) continue;
+        if (this.rng() < 0.3) {
+          const floors = this.rng() < 0.5 ? 1 : 2;
+          this.ctxBlock(x - w / 2, x + w / 2, z - d / 2, z + d / 2, floors, 3.3, this.rng() < 0.6 ? M.stucco : M.stuccoGrey, { lit: 0.35, ww: 2.2 });
+        } else {
+          this.ctxHouse(x, z, ry, w, d, this.rng() < 0.35 ? 6.3 : 3.4, M.roofTile, walls[Math.floor(this.r(0, walls.length))]);
+        }
+        const tx = x + this.r(-w / 2, w / 2);
+        const tz = z + front * (d / 2 + this.r(3, 6));
+        if (this.rng() < 0.45) this.palm(tx, tz, this.r(0.8, 1.1));
+        else if (this.rng() < 0.8) this.tree(tx, tz, this.r(0.75, 1.2));
+        if (this.rng() < 0.4) this.car(x + this.r(-w / 2, w / 2) * 0.6, z + front * (d / 2 + 4.5), Math.PI / 2);
+      }
+    }
+    return (x, z) => rows.some((row) => Math.abs(z - row.z) < 8) && x > x0 - 10 && x < x1 + 10;
+  }
   // Clusters of trees and palms scattered in a ring around the site, skipping wherever avoid(x, z) is true.
   context({ n = 110, rMin = 60, rMax = 260, avoid = () => false, palms = 0.3 } = {}) {
     let placed = 0;

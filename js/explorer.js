@@ -53,6 +53,8 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
     uGlow: { value: new THREE.Color() },
     uSun: { value: new THREE.Color() },
     uSunDir: { value: new THREE.Vector3() },
+    uCloud: { value: 0 },
+    uCloudLight: { value: 1 },
   };
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(3000, 32, 16),
@@ -111,6 +113,8 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
     raw(skyU.uGlow.value, L.glow);
     raw(skyU.uSun.value, L.sunColor);
     skyU.uSunDir.value.set(...L.sunDir).normalize();
+    skyU.uCloud.value = L.cloud;
+    skyU.uCloudLight.value = L.cloudLight;
     raw(fog.color, L.horizon);
     hemi.color.set(L.hemiSky);
     hemi.groundColor.set(L.hemiGround);

@@ -18,13 +18,17 @@ const errors = [];
 const warnings = [];
 const err = (where, msg) => errors.push(`${where}: ${msg}`);
 const warn = (where, msg) => warnings.push(`${where}: ${msg}`);
+let samples = 0; // sample (made-up) people still listed
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 
 function finish(summary) {
   for (const e of errors) console.log(`  ERROR    ${e}`);
   for (const w of warnings) console.log(`  warning  ${w}`);
   if (summary) console.log(summary);
-  console.log(errors.length ? `\n${errors.length} error(s): fix these before publishing.` : `\nNo errors${warnings.length ? `, ${warnings.length} warning(s)` : ''}. The team section is ready.`);
+  const samplesLeft = samples > 0;
+  console.log(errors.length
+    ? `\n${errors.length} error(s): fix these before publishing.`
+    : `\nNo errors${warnings.length ? `, ${warnings.length} warning(s)` : ''}. ${samplesLeft ? `The page works, but ${samples} sample (made-up) people are still listed: replace them before the site goes live.` : 'The team section is ready.'}`);
   process.exit(errors.length ? 1 : 0);
 }
 
@@ -106,6 +110,11 @@ members.forEach((m, i) => {
   if ('hidden' in m && typeof m.hidden !== 'boolean') err(label, '"hidden" must be true or false, without quotes');
   if (m.hidden === true) return;
   shown++;
+  if (m._sample) {
+    samples++;
+    warn(label, 'sample person (made up): replace with a real person or delete before the site goes live');
+  }
+  if (m._samplePhoto) warn(label, `photo is a sample illustration: save a real photo over ${str(m.photo) || 'the photo file'}, then delete "_samplePhoto"`);
 
   const name = str(m.name);
   if (name) {
@@ -173,4 +182,4 @@ if (fs.existsSync(photoDir)) {
   }
 }
 
-finish(`Team: ${shown} shown (${named} named, ${shown - named} open)${members.length > shown ? `, ${members.length - shown} hidden` : ''}.`);
+finish(`Team: ${shown} shown (${named} named, ${shown - named} open${samples ? `, ${samples} sample` : ''})${members.length > shown ? `, ${members.length - shown} hidden` : ''}.`);
