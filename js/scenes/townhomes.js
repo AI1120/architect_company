@@ -57,6 +57,9 @@ export default function build(k) {
     k.ext(M.paver, x0 + 0.25, x0 + uw - 0.25, L1 - 0.05, L1, ZF + 0.15, ZF + 2.28);
     k.railGlass(x0 + 0.2, x0 + uw - 0.2, ZF + 2.3, ZF + 2.36, L1);
 
+    k.cafe(lx(-1.5), L1, ZF + 1.1);
+    k.box(M.precast, 1.4, .48, .55, lx(2.42), L1 + .24, ZF + 1.6);
+    for (const dx of [2.0, 2.45, 2.85]) k.shrub(lx(dx), ZF + 1.6, 0.42, L1 + .45);
     // Floor 2, bedrooms: a timber-clad bay with a strip window, and glass with a shallow balcony.
     const [b0, b1] = L(0.5, 3.82);
     k.ext(M.wood, b0, b1, L2 - 0.05, L3 - 0.32, ZF - 0.25, ZF + 0.75);
@@ -235,5 +238,5 @@ export default function build(k) {
     k.tree(x - w / 2 - 3, -14, k.r(0.9, 1.2));
   }
   k.context({ n: 140, rMin: 80, rMax: 330, palms: 0.4, avoid: (x, z) => z > shore - 3 || (x > -250 && x < 150 && z > -175) });
-  return { view: { target: [1, 6.5, 4], dist: 82, theta: 0.5, phi: 0.22 }, R: 54 };
+  return { view: { target: [1, 6.5, 4], dist: 76, theta: 0.47, phi: 0.135 }, R: 54 };
 }

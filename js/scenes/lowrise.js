@@ -101,6 +101,15 @@ export default function build(k) {
     k.ext(M.steel, x - 0.03, x + 0.03, 0.95, 1.01, 16.4, 17.2);
   }
 
+  // End plates and bolts at the beam-column intersections.
+  for (let i = 0; i <= 8; i++) for (const level of lv.slice(1)) {
+    const x = X0 + 6 * i;
+    k.box(M.steel, .42, .47, .034, x, level - .64, ZC + .276);
+    for (const dx of [-.135,.135]) for (const dy of [-.15,.15]) k.box(M.alum, .046, .046, .052, x + dx, level - .64 + dy, ZC + .308);
+  }
+  k.spill(3, .17, 15.4, 8, 8);
+  k.person(2.3, 16, .2, .15, M.white);
+  k.person(4, 19.2, 2.6, .15, M.awning);
   // ---------- Plaza planters, benches, trees ----------
   const planter = (x0, x1, z0, z1, trees) => {
     k.ext(M.precast, x0, x1, 0.15, 0.6, z0, z1);
@@ -181,5 +190,5 @@ export default function build(k) {
   }
   for (let x = -320; x <= 160; x += k.r(3.5, 7)) k.tree(x, -165 + k.r(-14, 14), k.r(1.0, 1.5), 0, true);
   k.context({ n: 220, rMin: 75, rMax: 320, palms: 0.3, avoid: (x, z) => (x > -86 && x < 66 && z > -60 && z < 50) || (x > -240 && x < 60 && z > -140 && z < -20) || (z < -148 && z > -182) || (x < -110 && x > -156 && z > -58 && z < -18) || (x > 90 && x < 134 && z > -84 && z < -44) || (x > 74 && x < 110 && z > 54 && z < 86) || Math.abs(z - 40) < 7 });
-  return { view: { target: [2, 8, 3], dist: 90, theta: 0.62, phi: 0.24 }, R: 58 };
+  return { view: { target: [2, 8, 3], dist: 77, theta: 0.59, phi: 0.135 }, R: 58 };
 }

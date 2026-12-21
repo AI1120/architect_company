@@ -6,7 +6,7 @@ import { createBuildingViewer } from './bim-viewer.js';
 import { loadTeam } from './team.js';
 
 // Point this at your form backend (Formspree, a serverless function, your CRM webhook) to deliver inquiries.
-// While it is empty the form validates and confirms in the page, but sends nothing.
+// Without a backend, show the studio links and tell the visitor the request was not sent.
 const FORM_ENDPOINT = '';
 
 const root = document.documentElement;
@@ -132,6 +132,20 @@ if (!reducedMotion) {
   });
 }
 
+// The stills are renders of the same models. Only load one if WebGL could not start.
+function showStill(container, key, title) {
+  let image = container.querySelector('.model-still');
+  if (!image) {
+    container.classList.add('no-webgl');
+    image = document.createElement('img');
+    image.className = 'model-still';
+    container.prepend(image);
+  }
+  const light = isDark() ? 'dusk' : 'day';
+  image.alt = `${title} · ${light === 'day' ? 'Daylight' : 'Dusk'} rendering`;
+  image.src = `images/models/${key}-${light}.webp`;
+}
+
 // ---------- Projects ----------
 const list = $('project-list');
 const detail = $('project-detail');
@@ -179,6 +193,10 @@ function choose(i, fly) {
   listButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
   renderDetail(PROJECTS[i]);
   if (explorer) explorer.select(i, fly);
+  else if (stage.classList.contains('no-webgl')) projectStill();
+}
+function projectStill() {
+  showStill(stage, `project-${current + 1}`, PROJECTS[current].name);
 }
 choose(0, false);
 
@@ -199,7 +217,10 @@ const explorerObserver = new IntersectionObserver((entries) => {
     explorer.select(current, false);
     themeListeners.add((d) => explorer.setTheme(d));
   } else {
-    stage.classList.add('no-webgl');
+    projectStill();
+    themeListeners.add(projectStill);
+    document.querySelector('#projects .section__lede').textContent =
+      'Select a building type to see its daytime or dusk rendering. These examples illustrate the kinds of projects we design.';
   }
 }, { rootMargin: '400px 0px' });
 explorerObserver.observe(stage);
@@ -214,6 +235,12 @@ const bimInfo = $('bim-info');
 const bimButtons = [...document.querySelectorAll('.bim .seg button')];
 const layerButtons = [...document.querySelectorAll('.bim .layers button')];
 const explodeBtn = $('bim-explode');
+const labelToggle = $('bim-label-toggle');
+labelToggle.addEventListener('click', () => {
+  const labels = $('bim-labels');
+  labels.hidden = !labels.hidden;
+  labelToggle.setAttribute('aria-pressed', String(!labels.hidden));
+});
 const LAYER_NAMES = { arch: 'Architectural', struct: 'Structural', mep: 'MEP' };
 let bim = null;
 let bimBuilding = 'home';
@@ -236,11 +263,15 @@ function renderBuildingInfo() {
         <dl class="bi__specs">${b[l].specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       </section>`).join('')}`;
 }
+function buildingStill() {
+  showStill(bimStage, bimBuilding, BUILDINGS[bimBuilding].name);
+}
 function showBuilding(id) {
   bimBuilding = id;
   bimButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.building === id)));
   renderBuildingInfo();
   if (bim) bim.setBuilding(id);
+  else if (bimStage.classList.contains('no-webgl')) buildingStill();
 }
 bimButtons.forEach((b) => b.addEventListener('click', () => showBuilding(b.dataset.building)));
 layerButtons.forEach((b) => {
@@ -271,7 +302,12 @@ const bimObserver = new IntersectionObserver((entries) => {
     console.error(err);
   }
   if (!bim) {
-    bimStage.classList.add('no-webgl');
+    buildingStill();
+    themeListeners.add(buildingStill);
+    document.querySelector('.bim .layers').hidden = true;
+    explodeBtn.hidden = true;
+    document.querySelector('#buildings .section__lede').textContent =
+      'Select the home or office to see how we coordinate architecture, structure and MEP in one model. Enable WebGL to rotate the building and separate its floors.';
     return;
   }
   themeListeners.add((d) => bim.setTheme(d));
@@ -351,7 +387,7 @@ form.addEventListener('submit', async (e) => {
   formStatus.hidden = false;
   if (!FORM_ENDPOINT) {
     formStatus.innerHTML = `<strong>Request ready, reference ${ref}</strong>
-      <p>No form backend is connected yet, so this request was not sent anywhere. Set <code>FORM_ENDPOINT</code> in <code>js/main.js</code> to deliver requests to your inbox or CRM.</p>`;
+      <p>This form is not connected yet. Your request has not been sent. Email <a href="mailto:contact@opjrarchitectllc.com">contact@opjrarchitectllc.com</a> or call <a href="tel:+19049653343">+1 (904) 965-3343</a>.</p>`;
     return;
   }
   const submit = form.querySelector('button[type="submit"]');
@@ -368,7 +404,7 @@ form.addEventListener('submit', async (e) => {
     form.reset();
   } catch (err) {
     formStatus.innerHTML = `<strong>Your request did not go through</strong>
-      <p>Check your connection and try again, or call +1 (904) 965-3343.</p>`;
+      <p>Try again, email <a href="mailto:contact@opjrarchitectllc.com">contact@opjrarchitectllc.com</a> or call <a href="tel:+19049653343">+1 (904) 965-3343</a>.</p>`;
   } finally {
     submit.disabled = false;
   }

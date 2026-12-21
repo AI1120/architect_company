@@ -4,10 +4,12 @@
 // dusk with lit interiors in the dark theme. The models are in js/bim/ and are built the first time they are shown.
 import * as THREE from './lib/three.js';
 import { clamp, lerp, easeInOutCubic } from './noise.js';
-import { TEX, worldMapped, makeEnvironment } from './materials.js';
+import { TEX, worldMapped } from './materials.js';
 import { Kit as SiteKit, createMaterials as createSiteMaterials, createShared } from './scene-kit.js';
+import { visionGlass } from './glazing.js';
 import { Kit } from './bim.js';
-import { LOOKS, SKY_VS, SKY_FS } from './sky.js';
+import { modelRenderer, sizeViewer } from './model-renderer.js';
+import { createLighting } from './sky.js';
 import buildHome from './bim/home.js';
 import buildOffice from './bim/office.js';
 
@@ -30,7 +32,8 @@ function createBimMaterials(M) {
     metal: M.alum,
     spandrel: M.spandrel,
     roof: M.roofFlat,
-    glass: std('#4f6f7b', 0.04, 0.55, { transparent: true, opacity: 0.5, depthWrite: false }),
+    glass: visionGlass(),
+    shade: worldMapped(std('#aaada9', 0.91, 0, { emissive: '#ffbc72', emissiveIntensity: 0 }), TEX.fabric(), 0.75),
     green: worldMapped(std('#617b3c', 1), TEX.leaf(), 1.2),
     pooltile: worldMapped(std('#d9e6e4', 0.5), TEX.paving(), 0.5),
     water: std('#2aa3c0', 0.04, 0.1, { transparent: true, opacity: 0.82, depthWrite: false, emissive: '#1a9ec2', emissiveIntensity: 0 }),
@@ -76,50 +79,18 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     console.warn('WebGL is not available for the building viewer.', err);
     return null;
   }
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false; // shadows re-render only when something moves or a layer changes
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 5000);
-  const fog = new THREE.Fog(0xffffff, 200, 1200);
-  scene.fog = fog;
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
-  const sun = new THREE.DirectionalLight(0xffffff, 3);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
-  sun.shadow.bias = -0.0002;
-  sun.shadow.normalBias = 0.04;
-  scene.add(hemi, sun, sun.target);
-
-  const raw = (c, hex) => c.setStyle(hex, THREE.LinearSRGBColorSpace);
-  const skyU = {
-    uTop: { value: new THREE.Color() },
-    uHorizon: { value: new THREE.Color() },
-    uGlow: { value: new THREE.Color() },
-    uSun: { value: new THREE.Color() },
-    uSunDir: { value: new THREE.Vector3() },
-    uCloud: { value: 0 },
-    uCloudLight: { value: 1 },
-  };
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(3000, 32, 16),
-    new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false })
-  );
-  sky.renderOrder = -10;
-  sky.frustumCulled = false;
-  scene.add(sky);
-
-  const envs = {};
-  for (const [key, L] of Object.entries(LOOKS)) {
-    envs[key] = makeEnvironment(renderer, { ...L.env, panel: 0, sunDir: new THREE.Vector3(...L.sunDir), sun: L.envSun });
-  }
-
   const M = createSiteMaterials();
+  // With reduced motion there is no idle orbit or moving water. Repaint only on changes.
+  let dirty = true;
+  const invalidate = () => { dirty = true; };
+  canvas.addEventListener('webglcontextrestored', invalidate);
+  const lighting = createLighting(renderer, scene, M, invalidate);
+  const render = modelRenderer(renderer, scene, camera, M.water);
   const S = createShared();
   const mats = createBimMaterials(M);
   const models = {};
@@ -156,13 +127,13 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
   // ---------- State ----------
   const state = { building: 'home', layers: { arch: true, struct: true, mep: true }, explode: 0, explodeTarget: 0 };
   const cam = { target: new THREE.Vector3(0, 3, 0), dist: 36, theta: 2.35, phi: 0.42 };
-  let isDark = dark;
   let flight = null;
   let elapsed = 0;
-  let lastInteract = -10;
+  let lastInteract = 0;
   const size = { w: 1, h: 1 };
 
   function applyLayers() {
+    invalidate();
     const m = models[state.building];
     for (const { layers } of m.floors.values()) {
       for (const l of LAYERS) layers[l].visible = state.layers[l];
@@ -173,40 +144,27 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     const m = models[state.building];
     const t = easeInOutCubic(state.explode);
     for (const [f, { group }] of m.floors) group.position.y = f > 0 ? f * m.gap * t : 0;
-    renderer.shadowMap.needsUpdate = true;
+    placeSun();
   }
+  const fit = () => (camera.aspect < 0.9 ? 1.5 : camera.aspect < 1.3 ? 1.2 : 1);
   function frameView(m) {
-    const a = camera.aspect;
-    const extra = a < 0.9 ? 1.5 : a < 1.3 ? 1.2 : 1;
     const e = state.explodeTarget;
     const y = m.view.y ?? m.center.y * 0.9;
     return {
       target: new THREE.Vector3(0, y + e * m.gap * m.top * 0.5, 0),
-      dist: m.view.dist * extra * (1 + e * (0.15 + m.top * 0.06)),
+      dist: m.view.dist * fit() * (1 + e * (0.19 + m.top * 0.085)),
       theta: m.view.theta,
       phi: m.view.phi,
     };
   }
   function flyTo(view) {
+    lastInteract = elapsed;
     flight = { from: { target: cam.target.clone(), dist: cam.dist, theta: cam.theta, phi: cam.phi }, to: view, t: 0, d: reducedMotion ? 0.001 : 1.2 };
   }
   function placeSun() {
     const m = models[state.building];
     if (!m) return;
-    const L = isDark ? LOOKS.dusk : LOOKS.day;
-    const dir = new THREE.Vector3(...L.sunDir).normalize();
-    sun.target.position.set(0, 0, 0);
-    sun.position.copy(dir).multiplyScalar(m.R * 3);
-    const c = sun.shadow.camera;
-    c.left = c.bottom = -m.R;
-    c.right = c.top = m.R;
-    c.near = 1;
-    c.far = m.R * 6;
-    c.updateProjectionMatrix();
-    // Midday air is clear: distant trees and houses keep their colour. Dusk haze closes in.
-    fog.near = m.R * (isDark ? 2.5 : 4);
-    fog.far = m.R * (isDark ? 16 : 30);
-    renderer.shadowMap.needsUpdate = true;
+    lighting.placeSun(m.R, new THREE.Vector3(0, m.center.y + state.explode * m.gap * m.top / 2, 0));
   }
   function setBuilding(id, animate = true) {
     if (!BUILDERS[id]) return;
@@ -224,31 +182,12 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
   }
 
   function setTheme(d) {
-    isDark = d;
-    const L = d ? LOOKS.dusk : LOOKS.day;
-    raw(skyU.uTop.value, L.skyTop);
-    raw(skyU.uHorizon.value, L.horizon);
-    raw(skyU.uGlow.value, L.glow);
-    raw(skyU.uSun.value, L.sunColor);
-    skyU.uSunDir.value.set(...L.sunDir).normalize();
-    skyU.uCloud.value = L.cloud;
-    skyU.uCloudLight.value = L.cloudLight;
-    raw(fog.color, L.horizon);
-    hemi.color.set(L.hemiSky);
-    hemi.groundColor.set(L.hemiGround);
-    hemi.intensity = L.hemiI;
-    sun.color.set(L.sunColor);
-    sun.intensity = L.sunI;
-    renderer.toneMappingExposure = L.exposure;
-    scene.environment = envs[d ? 'dusk' : 'day'];
-    M.glassLit.emissiveIntensity = L.lit * 1.3;
-    M.cwLit.emissiveIntensity = L.lit * 1.1;
-    M.lamp.emissiveIntensity = L.lamps * 4;
-    M.pool.emissiveIntensity = 0.05 + L.lit * 0.55;
-    M.water.color.set(L.water);
+    invalidate();
+    const L = lighting.setTheme(d);
     mats.light.emissiveIntensity = 0.35 + L.lit * 2.6;
-    mats.glass.opacity = d ? 0.32 : 0.5; // clearer at dusk, so lit interiors read through the glazing
-    mats.interior.emissiveIntensity = L.lit * 0.32; // warm bounce from the room lights on walls and ceilings
+    mats.shade.emissiveIntensity = L.lit * 0.45;
+    mats.glass.opacity = d ? 0.28 : 0.56; // clearer at dusk, so lit interiors read through the glazing
+    mats.interior.emissiveIntensity = L.lit * 0.67; // warm bounce from the room lights on walls and ceilings
     mats.water.emissiveIntensity = L.lit * 0.5;
     placeSun();
   }
@@ -263,6 +202,7 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
   });
   stage.addEventListener('pointermove', (e) => {
     if (!drag) return;
+    invalidate();
     cam.theta -= (e.clientX - drag.x) * 0.006;
     cam.phi = clamp(cam.phi + (e.clientY - drag.y) * 0.005, 0.04, 1.45);
     drag.x = e.clientX;
@@ -282,35 +222,57 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     zoom(e.deltaY > 0 ? 1.08 : 0.92);
   }, { passive: false });
   function zoom(f) {
+    invalidate();
     flight = null;
-    const base = models[state.building].view.dist;
+    const base = models[state.building].view.dist * fit();
     cam.dist = clamp(cam.dist * f, base * 0.25, base * 2.2);
     lastInteract = elapsed;
   }
 
   // ---------- Loop ----------
   function resize() {
+    invalidate();
     size.w = Math.max(stage.clientWidth, 1);
     size.h = Math.max(stage.clientHeight, 1);
-    renderer.setSize(size.w, size.h, false);
+    const before = fit();
+    sizeViewer(renderer, size.w, size.h);
     camera.aspect = size.w / size.h;
     camera.updateProjectionMatrix();
+    const scale = fit() / before;
+    cam.dist *= scale;
+    if (flight) {
+      flight.from.dist *= scale;
+      flight.to.dist *= scale;
+    }
   }
   new ResizeObserver(resize).observe(stage);
+  new MutationObserver(invalidate).observe(labelsEl, { attributeFilter: ['hidden'] });
   resize();
 
   const v = new THREE.Vector3();
   function updateLabels() {
+    if (labelsEl.hidden) return;
     const m = models[state.building];
     const t = easeInOutCubic(state.explode);
+    // Keep callouts clear of the controls, the legend and one another during orbit.
+    const placed = [];
+    const widths = labelEls.map((el) => el.offsetWidth);
+    const height = labelEls[0]?.offsetHeight || 0;
     m.labels.forEach((l, i) => {
       const el = labelEls[i];
       if (!el) return;
       v.set(l.pos[0], l.pos[1] + (l.f > 0 ? l.f * m.gap * t : 0), l.pos[2]).add(m.root.position).project(camera);
-      const off = !state.layers[l.layer] || v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05;
+      const x = (v.x * 0.5 + 0.5) * size.w;
+      const y = (0.5 - v.y * 0.5) * size.h - 12;
+      const half = widths[i] / 2;
+      const off = !state.layers[l.layer] || Math.abs(v.z) > 1 ||
+        x < half + 4 || x + half > size.w - 4 || y < height + 4 || y > size.h - 48 ||
+        (x + half > size.w - 168 && y - height < 54) ||
+        placed.some((p) => Math.abs(x - p.x) < half + p.half + 6 && Math.abs(y - p.y) < height + 8);
       el.classList.toggle('is-off', off);
       if (off) return;
-      el.style.transform = `translate(${((v.x * 0.5 + 0.5) * size.w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.h - 12).toFixed(1)}px) translate(-50%, -100%)`;
+      placed.push({ x, y, half });
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     });
   }
 
@@ -320,6 +282,8 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05);
     elapsed += dt;
+    if (reducedMotion && !dirty && !flight && state.explode === state.explodeTarget) return;
+    dirty = false;
     if (state.explode !== state.explodeTarget) {
       const step = reducedMotion ? 1 : dt / 0.9;
       state.explode = state.explode < state.explodeTarget ? Math.min(state.explodeTarget, state.explode + step) : Math.max(state.explodeTarget, state.explode - step);
@@ -333,8 +297,8 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
       cam.theta = flight.from.theta + (((flight.to.theta - flight.from.theta + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * k;
       cam.phi = lerp(flight.from.phi, flight.to.phi, k);
       if (k >= 1) flight = null;
-    } else if (!reducedMotion && !drag && elapsed - lastInteract > 6) {
-      cam.theta += dt * 0.04;
+    } else if (!reducedMotion && !drag && elapsed - lastInteract > 8) {
+      cam.theta += dt * 0.022;
     }
     if (!reducedMotion && M.water.normalMap) {
       M.water.normalMap.offset.x += dt * 0.012;
@@ -343,8 +307,8 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     const cp = Math.cos(cam.phi);
     camera.position.set(cam.target.x + cam.dist * Math.sin(cam.theta) * cp, cam.target.y + cam.dist * Math.sin(cam.phi), cam.target.z + cam.dist * Math.cos(cam.theta) * cp);
     camera.lookAt(cam.target);
-    sky.position.copy(camera.position);
-    renderer.render(scene, camera);
+    lighting.sky.position.copy(camera.position);
+    render();
     updateLabels();
   }
   function start() {

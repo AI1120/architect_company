@@ -50,6 +50,9 @@ export default function build(k) {
   k.ext(M.white, -5, 3, y0 + 3.75, y0 + 4.0, 8.95, 15.6);
   k.ext(M.frame, -5.05, 3.05, y0 + 3.7, y0 + 3.75, 9, 15.65);
   for (const x of [-4.6, 2.6]) k.ext(M.steel, x - 0.08, x + 0.08, y0, y0 + 3.7, 14.55, 14.71);
+  // Timber-lined entrance canopy with recessed strips between the battens.
+  for (let i = 0; i < 34; i++) k.box(i % 10 === 2 ? M.lamp : M.wood, 0.14, 0.075, 6.15, -4.8 + i * 0.23, y0 + 3.66, 12.25);
+  k.spill(-1, y0 + .02, 12.4, 11, 8);
   // Columns at the overhang (24 ft grid).
   for (let i = 0; i < 5; i++) {
     const x = -19.2 + i * 7.3;
@@ -82,6 +85,11 @@ export default function build(k) {
   for (let f = 0; f < 5; f++) {
     const y = f === 0 ? y0 + 0.9 : y1 + (f - 1) * fh + 0.9;
     k.win(Fe, -5.5, y, 0.9, 2.5, { surround: null, lit: 0.4 });
+  }
+  // Vertical bronze fins partially screen the concrete stair core.
+  for (let j = 0; j < 13; j++) {
+    const x = X1 + 0.33 + j * 0.32;
+    k.box(M.wood, .11, cTop - y0 - .75, .38, x, (cTop + y0) / 2, Z + .59);
   }
   // Form-tie reveal lines on the core.
   for (let f = 1; f <= 4; f++) {
@@ -157,15 +165,7 @@ export default function build(k) {
   }
 
   // People for scale: simple figures in everyday colours.
-  const person = (x, z, ry, top, legs, y = 0) => {
-    const F = k.face(x, z, ry, y);
-    const skin = k.rng() < 0.5 ? M.timber : M.doorWood;
-    k.box(legs, 0.34, 0.86, 0.22, 0, 0.43, 0, F);
-    k.box(top, 0.44, 0.62, 0.27, 0, 1.17, 0, F);
-    for (const s of [-1, 1]) k.box(top, 0.1, 0.58, 0.13, s * 0.27, 1.16, 0, F);
-    k.box(skin, 0.19, 0.24, 0.21, 0, 1.62, 0, F);
-    k.box(k.rng() < 0.6 ? M.dark : M.doorWood, 0.21, 0.07, 0.23, 0, 1.76, 0, F);
-  };
+  const person = (x, z, ry, top, legs, y = 0) => k.person(x, z, ry, y, top, legs, k.rng() < 0.5 ? M.timber : M.doorWood);
   const tops = [M.white, M.awning, M.carTail, M.white, M.yellow, M.stuccoGrey, M.dark, M.white];
   const legsM = [M.dark, M.frame, M.awning, M.stuccoCream, M.dark];
   for (const [x, z, ry, y] of [
@@ -278,5 +278,5 @@ export default function build(k) {
     avoid: (x, z) => z > shore - 12 || (z > -56 && z < 30 && x > -40 && x < 72) || (x > -132 && x < -90 && z > -46 && z < -8) ||
       (x > 94 && x < 136 && z > -92 && z < -52) || Math.abs(z + 44) < 7,
   });
-  return { view: { target: [-4, 8, 9], dist: 86, theta: 0.42, phi: 0.19 }, R: 84 };
+  return { view: { target: [-2, 10.3, 7], dist: 77, theta: -0.43, phi: 0.115 }, R: 84 };
 }

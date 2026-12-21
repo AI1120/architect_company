@@ -30,13 +30,7 @@ export default function build(k) {
   const LEGS = [M.dark, M.frame, M.awning, M.stuccoGrey];
   const SKIN = [M.timber, M.doorWood, M.wood, M.timber];
   const pick = (a) => a[Math.floor(k.rng() * a.length)];
-  const person = (x, z, y = 0.14) => {
-    const F = k.face(x, z, k.r(0, 6.283), y);
-    const s = k.r(0.92, 1.06);
-    k.box(pick(LEGS), 0.34 * s, 0.84 * s, 0.22, 0, 0.42 * s, 0, F);
-    k.box(pick(SHIRT), 0.46 * s, 0.62 * s, 0.27, 0, 1.15 * s, 0, F);
-    k.box(pick(SKIN), 0.19, 0.24, 0.21, 0, 1.6 * s, 0, F);
-  };
+  const person = (x, z, y = 0.14) => k.person(x, z, k.r(0, 6.283), y, pick(SHIRT), pick(LEGS), pick(SKIN));
   // Row of letter-sized light blocks on a sign band: reads as lettering, glows at dusk.
   const sign = (xc, y, z, len) => {
     let x = xc - len / 2;
@@ -55,6 +49,7 @@ export default function build(k) {
     const xc = (a + b) / 2;
     k.curtain(front, a + 0.5, b - 0.5, 0.15, 4.1, { fh: 3.95, slab: 0.45, slabMat: M.stuccoDark, ms: 2.45, lit: 0.95, glass: 'glass' });
     k.ext(M.dark, xc - 6.2, xc + 2.2, 4.38, 5.12, zf + 0.2, zf + 0.26);
+    k.spill(xc, 0.16, zf + 0.7, 15, 5);
     sign(xc - 2, 4.5, zf + 0.26, 7);
     if (i === 1) {
       // Steel canopy with downlights.
@@ -114,7 +109,8 @@ export default function build(k) {
       k.win(F, (bx0 + bx1) / 2, y + 0.12, 3.0, 2.45, { surround: null, cols: 2, lit: 0.5 });
       k.win(F, wx, y + 0.95, 1.5, 1.55, { lit: 0.4 });
       if (k.rng() < 0.35) k.shrub(right ? bx0 + 0.45 : bx1 - 0.45, 7.4, k.r(0.35, 0.5), y + 0.12);
-      if (k.rng() < 0.25) k.ext(M.wood, bx0 + 1.2, bx1 - 1.2, y + 0.12, y + 0.55, 6.9, 7.4);
+      if ((i + 2 * f) % 3 === 1) k.cafe((bx0 + bx1) / 2, y + 0.12, AZ + 0.91);
+      else if (k.rng() < 0.25) k.ext(M.wood, bx0 + 1.2, bx1 - 1.2, y + 0.12, y + 0.55, 6.9, 7.4);
     }
   }
   for (let j = 1; j < 10; j++) {
@@ -279,5 +275,5 @@ export default function build(k) {
   }
   for (const [x, z, v] of [[-34, 42, 2], [-31.5, 44, 3], [72, 41.5, 3], [74.5, 43.5, 2]]) k.palm(x, z, k.r(0.9, 1.1), v);
   k.context({ n: 380, rMin: 60, rMax: 420, palms: 0.3, avoid: (x, z) => (x > -102 && x < 90 && z > -50 && z < 48) || (x > 30 && x < 58 && z < 0) || (x > -156 && x < -112 && z > -76 && z < -34) || (x > -76 && x < -24 && z > -118 && z < -78) || (x > 60 && x < 106 && z > -102 && z < -58) || (x > -206 && x < -160 && z > -16 && z < 14) || (z > 30 && Math.abs((x - 4) * 0.878 - (z - 4) * 0.479) < 80) });
-  return { view: { target: [4, 10.5, 4], dist: 100, theta: 0.5, phi: 0.2 }, R: 80 };
+  return { view: { target: [4, 10.5, 4], dist: 90, theta: 0.54, phi: 0.116 }, R: 80 };
 }

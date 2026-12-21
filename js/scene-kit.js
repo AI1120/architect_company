@@ -3,6 +3,7 @@
 // palms, trees, shrubs, cars and simple neighbouring roofs are instanced too.
 import * as THREE from './lib/three.js';
 import { mulberry32, clamp, lerp, noise2 } from './noise.js';
+import { facadeGlass } from './glazing.js';
 import { TEX, worldMapped } from './materials.js';
 
 export const WATER_Y = -0.75;
@@ -95,28 +96,62 @@ const brickTex = () => canvasTex(512, 512, (g, w, h) => pixels(g, w, h, (u, v, x
   return [(148 + 40 * k) * t * n, (66 + 26 * k) * t * n, (50 + 16 * k) * t * n];
 }));
 // Palm frond alpha: a midrib with leaflets angled toward the tip.
-const frondTex = () => canvasTex(256, 64, (g, w, h) => {
+const frondTex = () => canvasTex(512, 192, (g, w, h) => {
+  const rnd = mulberry32(5351);
   g.fillStyle = '#000';
   g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#fff';
-  g.lineCap = 'round';
-  g.lineWidth = 4;
-  g.beginPath();
-  g.moveTo(0, h / 2);
-  g.lineTo(w, h / 2);
-  g.stroke();
-  g.lineWidth = 1.7;
-  for (let x = 0.12 * w; x < w - 3; x += 2.6) {
-    const t = x / w;
-    const len = (h / 2 - 3) * Math.min(1, (t - 0.1) * 4) * (1 - 0.75 * Math.pow(t, 3));
-    for (const sgn of [-1, 1]) {
+  g.translate(0, h / 2);
+  g.fillStyle = '#fff';
+  g.fillRect(0, -3, w, 6);
+  for (const sign of [-1, 1]) {
+    for (let x = 34; x < w - 10; x += 8 + rnd() * 5) {
+      const t = x / w;
+      const len = sign * 90 * (0.62 + rnd() * 0.38) * Math.pow(Math.sin(Math.PI * t), 0.48);
+      const sweep = Math.min(w - x, Math.abs(len) * (0.35 + rnd() * 0.6));
       g.beginPath();
-      g.moveTo(x, h / 2);
-      g.quadraticCurveTo(x + len * 0.35, h / 2 + sgn * len * 0.7, x + len * 0.75, h / 2 + sgn * len);
-      g.stroke();
+      g.moveTo(x - 4, 0);
+      g.quadraticCurveTo(x - 1, len * 0.65, x + sweep, len);
+      g.quadraticCurveTo(x + 12, len * 0.6, x + 5, 0);
+      g.fill();
     }
   }
 }, false);
+
+// Small branch sprays add an irregular, light-permeable edge to the canopy.
+// Each tree variant shares a single instanced set of these branch planes.
+function sprayMap() {
+  return canvasTex(128, 128, (g, w, h) => {
+    const rand = mulberry32(432);
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 240; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = 58 * Math.pow(rand(), 0.62);
+      g.beginPath();
+      g.ellipse(64 + r * Math.cos(a), 64 + r * Math.sin(a), 3 + rand() * 5, 2.6, a + rand(), 0, 6.284);
+      g.fill();
+    }
+  }, false);
+}
+
+function sprays(parts, centre, radii, count, rnd) {
+  for (let j = 0; j < count; j++) {
+    const angle = j * 2.39996;
+    const y = rnd() * 1.8 - 0.8;
+    const r = Math.sqrt(1 - y * y);
+    const dir = new THREE.Vector3(r * Math.cos(angle), y, r * Math.sin(angle));
+    const width = radii.x * (0.52 + rnd() * 0.48);
+    const p = new THREE.PlaneGeometry(width, width * 0.85);
+    p.rotateZ(rnd() * Math.PI);
+    p.rotateY(angle);
+    p.rotateX(rnd() * Math.PI);
+    const pos = dir.clone().multiply(radii).add(centre);
+    p.translate(pos.x, pos.y, pos.z);
+    for (let i = 0; i < 4; i++) p.attributes.normal.setXYZ(i, dir.x, dir.y, dir.z);
+    parts.push(p);
+  }
+}
 // Palm trunk rings, greyscale. Runs along the tube's u coordinate.
 const trunkTex = () => {
   const t = canvasTex(256, 16, (g, w, h) => pixels(g, w, h, (u, v, x, y) => {
@@ -255,9 +290,10 @@ function makePalm(seed, h, lean, nF, fl, royal) {
     parts.push(shaft);
   }
   const crownY = top.y + (royal ? 1.6 : 0.2);
+  nF += 7;
   for (let f = 0; f < nF; f++) {
-    const g = frondGeo(fl * (0.8 + rng() * 0.35), 1.55, 0.26 + rng() * 0.16, 0.32);
-    const pitch = lerp(0.95, -0.6, f / nF) + (rng() - 0.5) * 0.25;
+    const g = frondGeo(fl * (0.78 + rng() * 0.38), 1.74, 0.36 + rng() * 0.18, -0.62);
+    const pitch = lerp(1.19, -0.72, f / nF) + (rng() - 0.5) * 0.25;
     g.rotateX((rng() - 0.5) * 0.4);
     g.rotateZ(pitch);
     g.rotateY(f * 2.39996 + rng() * 0.3);
@@ -293,6 +329,7 @@ function makeTree(seed, detail, big = 1) {
   const trunk = new THREE.CylinderGeometry(0.15, 0.27, 4.4, 7);
   trunk.translate(0, 2.2, 0);
   const parts = [];
+  const limbs = [trunk], leaves = [];
   const nb = 6 + Math.floor(rng() * 3);
   for (let i = 0; i < nb; i++) {
     const a = rng() * Math.PI * 2;
@@ -300,10 +337,52 @@ function makeTree(seed, detail, big = 1) {
     const R = (1.3 + rng() * 1.1) * big;
     const g = blob(R, detail, seed + i);
     g.scale(1, 0.78, 1);
-    g.translate(Math.cos(a) * r, 4.4 + rng() * 2.2 * big, Math.sin(a) * r);
+    const centre = new THREE.Vector3(Math.cos(a) * r, 4.4 + rng() * 2.2 * big, Math.sin(a) * r);
+    if (detail > 0) {
+      const start = new THREE.Vector3(0, 2.25 + rng(), 0);
+      const dir = centre.clone().sub(start);
+      const limb = new THREE.CylinderGeometry(0.045, 0.125, dir.length(), 5);
+      limb.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize()));
+      const mid = start.lerp(centre, 0.5);
+      limb.translate(mid.x, mid.y, mid.z);
+      limbs.push(limb);
+      sprays(leaves, centre, new THREE.Vector3(R, R * 0.78, R), 28, rng);
+    }
+    g.translate(centre.x, centre.y, centre.z);
     parts.push(g);
   }
-  return { trunk, canopy: merge(parts) };
+  return { trunk: merge(limbs), canopy: merge(parts), leaves: leaves.length ? merge(leaves) : null };
+}
+
+// Scale figures share geometry. Limbs taper between joints and the two
+// legs and arms swing in opposite directions for a walking pose.
+function pedestrian() {
+  const oval = (x, y, z, w, h, d) => {
+    const g = new THREE.SphereGeometry(1, 8, 6);
+    g.scale(w, h, d);
+    return g.translate(x, y, z);
+  };
+  const limb = (start, end, r0, r1) => {
+    const a = new THREE.Vector3(...start), b = new THREE.Vector3(...end);
+    const dir = b.clone().sub(a);
+    const g = new THREE.CylinderGeometry(r1, r0, dir.length(), 7, 1, true);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize()));
+    const mid = a.lerp(b, 0.5);
+    return g.translate(mid.x, mid.y, mid.z);
+  };
+  const top = [oval(0, 1.19, 0, .22, .35, .135)];
+  const trousers = [oval(0, .9, 0, .18, .16, .135)];
+  const skin = [oval(0, 1.63, .025, .094, .121, .11), oval(0, 1.5, 0, .064, .1, .065)];
+  const dark = [oval(0, 1.69, 0, .105, .079, .125)];
+  for (const s of [-1, 1]) {
+    const knee = [s * .1, .49, s * .085 + .06];
+    const elbow = [s * .25, 1.13, -s * .12 - .04];
+    trousers.push(limb([s * .086, .94, 0], knee, .094, .064), limb(knee, [s * .12, .08, s * .19], .068, .047));
+    dark.push(oval(s * .12, .065, s * .19 + .045, .064, .062, .135));
+    top.push(limb([s * .15, 1.39, 0], elbow, .077, .052));
+    skin.push(limb(elbow, [s * .24, .87, -s * .18 + .045], .052, .034));
+  }
+  return [top, trousers, skin, dark].map(merge);
 }
 
 // A mid-size car, 4.6 m long, facing +x.
@@ -315,16 +394,38 @@ function makeCar() {
     return g;
   };
   const body = ext([[-2.22, 0.32], [2.16, 0.32], [2.28, 0.5], [2.24, 0.74], [1.02, 0.88], [-1.9, 0.95], [-2.26, 0.82], [-2.28, 0.46]], 1.62, 0.08);
-  const roof = new THREE.BoxGeometry(1.4, 0.06, 1.42);
+  const roof = new THREE.BoxGeometry(1.52, 0.06, 1.42);
   roof.translate(-0.48, 1.41, 0);
   const glass = ext([[1.06, 0.86], [0.32, 1.38], [-1.22, 1.4], [-1.92, 0.93]], 1.42, 0.04);
   const wheels = [];
+  const trim = [];
+  for (const side of [-1, 1]) {
+    const pillar = new THREE.BoxGeometry(0.095, 0.52, 0.035);
+    pillar.translate(-0.5, 1.16, side * 0.756);
+    wheels.push(pillar);
+    for (const x of [-1.34, -0.22]) {
+      const handle = new THREE.BoxGeometry(0.16, 0.032, 0.035);
+      handle.translate(x, 0.81, side * 0.9);
+      trim.push(handle);
+    }
+  }
   for (const x of [-1.42, 1.38]) {
     for (const z of [-0.79, 0.79]) {
       const w = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 16);
       w.rotateX(Math.PI / 2);
       w.translate(x, 0.34, z);
       wheels.push(w);
+      const rim = new THREE.CylinderGeometry(0.21, 0.21, 0.26, 16);
+      rim.rotateX(Math.PI / 2);
+      rim.translate(x, 0.34, z);
+      trim.push(rim);
+      for (let j = 0; j < 6; j++) {
+        const theta = j * Math.PI / 3;
+        const hole = new THREE.CylinderGeometry(0.041, 0.041, 0.015, 5);
+        hole.rotateX(Math.PI / 2);
+        hole.translate(x + 0.125 * Math.cos(theta), 0.34 + 0.125 * Math.sin(theta), z + Math.sign(z) * 0.13);
+        wheels.push(hole);
+      }
     }
   }
   const lamps = [];
@@ -337,7 +438,7 @@ function makeCar() {
     t.translate(-2.33, 0.74, z);
     tails.push(t);
   }
-  return { body: merge([body, roof]), glass, wheels: merge(wheels), lamps: merge(lamps), tails: merge(tails) };
+  return { body: merge([body, roof]), glass, trim: merge(trim), wheels: merge(wheels), lamps: merge(lamps), tails: merge(tails) };
 }
 
 // An 8.4 m centre-console boat hull, bow toward +x.
@@ -358,7 +459,10 @@ export function createShared() {
   const shrub = blob(0.75, 2, 3);
   shrub.scale(1, 0.72, 1);
   shrub.translate(0, 0.42, 0);
+  const sprigs = [];
+  sprays(sprigs, new THREE.Vector3(0, 0.46, 0), new THREE.Vector3(0.69, 0.46, 0.69), 52, mulberry32(92));
   return {
+    sprigs: merge(sprigs),
     box: new THREE.BoxGeometry(1, 1, 1),
     // 0, 1: royal palms; 2, 3: leaning coconut-style palms.
     palms: [
@@ -368,9 +472,10 @@ export function createShared() {
       makePalm(41, 6.5, 1.4, 15, 3.5, false),
     ],
     trees: [makeTree(5, 2, 1), makeTree(17, 2, 1.15)],
-    treeLow: makeTree(29, 1, 1.1),
+    treeLow: makeTree(29, 0, 1.1),
     shrub,
     car: makeCar(),
+    pedestrian: pedestrian(),
     hull: makeHull(),
     hipUnit: hipGeo(1.4, 1, 0.42, 0.1),
   };
@@ -400,6 +505,15 @@ function lawn(m) {
 export function createMaterials() {
   const std = (color, roughness = 0.88, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
   const frondAlpha = frondTex();
+  const splash = canvasTex(128, 128, (g, w, h) => {
+    const light = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    light.addColorStop(0, '#ffb961');
+    light.addColorStop(.46, '#ff9d4c66');
+    light.addColorStop(1, '#ff813300');
+    g.fillStyle = light;
+    g.fillRect(0, 0, w, h);
+  });
+  splash.wrapS = splash.wrapT = THREE.ClampToEdgeWrapping;
   const M = {
     stucco: worldMapped(std('#f1eee7', 0.92), TEX.render(), 2),
     stuccoCream: worldMapped(std('#ecdcc0', 0.92), TEX.render(), 2),
@@ -409,17 +523,17 @@ export function createMaterials() {
     concrete: worldMapped(std('#c3bfb6', 0.9), TEX.concrete(), 2.4),
     precast: worldMapped(std('#dcd6ca', 0.85), TEX.render(), 3),
     brick: worldMapped(std('#ffffff', 0.9), brickTex(), 1.6),
-    glass: std('#2b4450', 0.05, 0.75, { envMapIntensity: 1.35 }),
-    glassLit: std('#2b4450', 0.05, 0.75, { emissive: '#ffc988', emissiveIntensity: 0, envMapIntensity: 1.35 }),
-    cw: std('#365a68', 0.04, 0.8, { envMapIntensity: 1.3 }),
-    cwLit: std('#365a68', 0.04, 0.8, { emissive: '#ffdcae', emissiveIntensity: 0, envMapIntensity: 1.3 }),
+    glass: facadeGlass(false, false),
+    glassLit: facadeGlass(false, true),
+    cw: facadeGlass(true, false),
+    cwLit: facadeGlass(true, true),
     spandrel: worldMapped(std('#3a454d', 0.35, 0.5), TEX.frit(), 1.2),
     frame: std('#2a2d31', 0.45, 0.6),
     steel: std('#34383d', 0.5, 0.65),
     alum: worldMapped(std('#b0b5b9', 0.4, 0.7), TEX.metal(), 2),
     louvre: worldMapped(std('#8f959a', 0.5, 0.5), TEX.louvre(), 0.6),
     garage: worldMapped(std('#efede8', 0.6), TEX.louvre(), 0.55),
-    doorWood: std('#6a4630', 0.6),
+    doorWood: worldMapped(std('#9c633b', 0.55), TEX.cladding(), 1.05),
     roofFlat: worldMapped(std('#dad8d1', 0.95), TEX.gravel(), 2),
     roofTile: std('#ffffff', 0.82, 0, { map: tileTex() }),
     ridge: std('#a85a3c', 0.8),
@@ -435,30 +549,39 @@ export function createMaterials() {
     leafLight: worldMapped(std('#5d7b38', 1), TEX.leaf(), 2.2),
     bark: std('#6c5a4a', 1),
     trunk: std('#a29b8e', 0.95, 0, { map: trunkTex() }),
-    frond: std('#4f6f2b', 0.8, 0, { alphaMap: frondAlpha, alphaTest: 0.5, side: THREE.DoubleSide }),
+    frond: std('#638338', 0.85, 0, { alphaMap: frondAlpha, alphaTest: 0.52, side: THREE.DoubleSide, emissive: '#132006' }),
+    sprays: std('#719240', 0.93, 0, { alphaMap: sprayMap(), alphaTest: 0.43, side: THREE.DoubleSide, emissive: '#142107' }),
     wood: worldMapped(std('#a5744b', 0.8), TEX.cladding(), 2.4),
     deck: worldMapped(std('#9e7352', 0.85), TEX.deck(), 2),
     timber: worldMapped(std('#cfa574', 0.75), TEX.lumber(), 1.5),
     pile: std('#5d4d3e', 0.95),
     railGlass: std('#a9c7cf', 0.05, 0.2, { transparent: true, opacity: 0.3, depthWrite: false }),
     pool: std('#36b3cb', 0.05, 0.1, { emissive: '#1aa6c8', emissiveIntensity: 0.05 }),
-    reflect: std('#22404c', 0.05, 0.4),
+    reflect: std('#244b50', 0.13, 0.32),
     white: std('#f3f3f0', 0.6),
     paint: std('#efefe9', 0.7),
     yellow: std('#e0b13a', 0.7),
     dark: std('#1c2024', 0.9),
     awning: worldMapped(std('#2f5563', 0.9), TEX.fabric(), 1),
     pv: worldMapped(std('#ffffff', 0.25, 0.3), TEX.pv(), 1.6),
+    spill: new THREE.MeshBasicMaterial({ map: splash, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }),
     lamp: std('#f6f1e4', 0.4, 0, { emissive: '#ffdfa6', emissiveIntensity: 0 }),
     sand: worldMapped(std('#d6c7a2', 1), TEX.gravel(), 1),
     rubber: std('#151617', 0.9),
+    clothes: std('#ffffff', 0.9),
     carBody: std('#ffffff', 0.3, 0.5),
     carGlass: std('#11171d', 0.05, 0.8),
     carLamp: std('#e9eef0', 0.2, 0.2),
     carTail: std('#7a1612', 0.35),
     hull: std('#f4f4f1', 0.35, 0.1),
-    water: std('#2b5866', 0.06, 0, { normalMap: waterNormals(), normalScale: new THREE.Vector2(0.24, 0.24) }),
+    water: std('#2b5866', 0.16, 0, { envMapIntensity: 0.55, normalMap: waterNormals(), normalScale: new THREE.Vector2(0.085, 0.085) }),
   };
+  // Flag water in the otherwise opaque colour buffer for screen-space reflections.
+  for (const surface of [M.water, M.pool, M.reflect]) {
+    surface.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.a = 0.0;');
+    };
+  }
   M.frondDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: frondAlpha, alphaTest: 0.5 });
   return M;
 }
@@ -489,6 +612,8 @@ export class Kit {
     this.trees = [];
     this.shrubs = [];
     this.cars = [];
+    this.people = [];
+    this.lights = [];
     this.hips = [];
   }
   r(a = 0, b = 1) {
@@ -559,6 +684,8 @@ export class Kit {
   }
   door(F, x, y, w, h, mat = this.M.doorWood) {
     this.box(mat, w, h, 0.08, x, y + h / 2, -0.02, F);
+    for (const yy of [y + 0.78, y + 1.26]) this.box(this.M.alum, 0.035, 0.035, 0.08, x + w / 2 - 0.15, yy, 0.055, F);
+    this.box(this.M.alum, 0.032, 0.56, 0.032, x + w / 2 - 0.15, y + 1.02, 0.1, F);
     this.box(this.M.frame, w + 0.1, 0.06, 0.12, x, y + h + 0.03, 0, F);
     this.box(this.M.frame, 0.05, h, 0.12, x - w / 2 - 0.025, y + h / 2, 0, F);
     this.box(this.M.frame, 0.05, h, 0.12, x + w / 2 + 0.025, y + h / 2, 0, F);
@@ -587,6 +714,8 @@ export class Kit {
         const n = Math.min(3, bays - b);
         this.box(this.rng() < lit ? G1 : G0, n * bw, h - slab, 0.06, x0 + (b + n / 2) * bw, fy + slab + (h - slab) / 2, -0.08, F);
       }
+      // Recessed gasket and projecting pressure plate at the spandrel joint.
+      if (slab > 0) this.box(mull, w, 0.065, 0.16, (x0 + x1) / 2, fy + slab, 0, F);
       if (slab > 0) this.box(slabMat, w, slab, 0.1, (x0 + x1) / 2, fy + slab / 2, -0.06, F);
       if (eyebrow) this.box(M.trim, w + 0.4, 0.25, eyebrow, (x0 + x1) / 2, fy + h + 0.05, eyebrow / 2, F);
     }
@@ -661,7 +790,7 @@ export class Kit {
   water(x0, x1, z0, z1) {
     const m = this.plane(this.M.water, x0, x1, z0, z1, WATER_Y);
     const uv = m.geometry.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (x1 - x0)) / 12, (uv.getY(i) * (z1 - z0)) / 12);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (x1 - x0)) / 5, (uv.getY(i) * (z1 - z0)) / 5);
   }
   // Lawn everywhere. With a shoreline: a seawall at z = shore and open water beyond; with far, a distant shore.
   site({ shore = null, far = null } = {}) {
@@ -746,10 +875,14 @@ export class Kit {
   }
   // Street light: pole, arm toward local +x, lamp head (glows at dusk).
   lamp(x, z, ry = 0, h = 7, y = 0) {
+    this.spill(x + 1.25 * Math.cos(ry), Math.max(0.17, y + 0.02), z - 1.25 * Math.sin(ry), h * 1.7, h * 1.7);
     const F = this.face(x, z, ry, y);
     this.box(this.M.steel, 0.16, h, 0.16, 0, h / 2, 0, F);
     this.box(this.M.steel, 1.5, 0.1, 0.1, 0.7, h - 0.1, 0, F);
     this.box(this.M.lamp, 0.65, 0.1, 0.28, 1.25, h - 0.2, 0, F);
+  }
+  spill(x, y, z, w, d) {
+    this.lights.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2).scale(new THREE.Vector3(w, d, 1)).setPosition(x, y, z));
   }
   bollard(x, z) {
     this.ext(this.M.steel, x - 0.09, x + 0.09, 0, 0.85, z - 0.09, z + 0.09);
@@ -870,6 +1003,24 @@ export class Kit {
       }
     }
   }
+  person(x, z, ry, y, top, legs = this.M.dark, skin = this.M.timber) {
+    this.people.push({ x, y, z, ry, s: 0.92 + 0.15 * hash(41, this.people.length), colors: [top.color, legs.color, skin.color, this.M.dark.color] });
+  }
+  // Outdoor seating, set back from the front railing.
+  cafe(x, y, z) {
+    const M = this.M;
+    this.box(M.timber, .63, .055, .63, x, y + .72, z);
+    this.box(M.steel, .075, .7, .075, x, y + .35, z);
+    this.box(M.steel, .48, .04, .48, x, y + .02, z);
+    for (const s of [-1, 1]) {
+      this.box(M.wood, .48, .065, .48, x + s * .68, y + .45, z);
+      for (let i = 0; i < 4; i++) this.box(M.timber, .055, .065, .48, x + s * .9, y + .54 + i * .1, z);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        const height = a === s ? .9 : .42;
+        this.box(M.steel, .035, height, .035, x + s * .68 + a * .205, y + height / 2, z + b * .2);
+      }
+    }
+  }
   // Turn everything collected into instanced meshes.
   finish() {
     const { M, S, group } = this;
@@ -904,25 +1055,42 @@ export class Kit {
     [...S.trees, S.treeLow].forEach((v, vi) => {
       const items = this.trees.filter((t) => t.v === vi);
       if (!items.length) return;
-      const trunk = add(new THREE.InstancedMesh(v.trunk, M.bark, items.length));
-      const canopy = add(new THREE.InstancedMesh(v.canopy, vi === 1 ? M.leafLight : M.leaf, items.length));
+      const trunk = add(new THREE.InstancedMesh(v.trunk, M.bark, items.length), vi !== 2);
+      const canopy = add(new THREE.InstancedMesh(v.canopy, vi === 1 ? M.leafLight : M.leaf, items.length), vi !== 2);
+      const parts = [trunk, canopy];
+      if (v.leaves) parts.push(add(new THREE.InstancedMesh(v.leaves, M.sprays, items.length), false));
       items.forEach((t, i) => {
-        place([trunk, canopy], i, t);
+        place(parts, i, t);
         const k = this.r(0.8, 1.12);
         canopy.setColorAt(i, _c.setRGB(k * this.r(0.92, 1.08), k, k * this.r(0.85, 1)));
       });
     });
     if (this.shrubs.length) {
       const sh = add(new THREE.InstancedMesh(S.shrub, M.hedge, this.shrubs.length));
+      const leaves = add(new THREE.InstancedMesh(S.sprigs, M.sprays, this.shrubs.length), false);
       this.shrubs.forEach((t, i) => {
-        place([sh], i, t);
+        place([sh, leaves], i, t);
+        leaves.setColorAt(i, _c.setRGB(0.67, 0.68 + 0.48 * hash(i, 47), 0.62));
         const k = this.r(0.8, 1.25);
         sh.setColorAt(i, _c.setRGB(k * this.r(0.9, 1.15), k, k * 0.9));
       });
     }
+    if (this.lights.length) {
+      const light = new THREE.InstancedMesh(new THREE.PlaneGeometry(), M.spill, this.lights.length);
+      this.lights.forEach((m, i) => light.setMatrixAt(i, m));
+      light.renderOrder = 2;
+      group.add(light);
+    }
+    if (this.people.length) {
+      const parts = S.pedestrian.map((g) => add(new THREE.InstancedMesh(g, M.clothes, this.people.length)));
+      this.people.forEach((p, i) => {
+        place(parts, i, p);
+        parts.forEach((mesh, j) => mesh.setColorAt(i, p.colors[j]));
+      });
+    }
     if (this.cars.length) {
       const C = S.car;
-      const parts = [[C.body, M.carBody], [C.glass, M.carGlass], [C.wheels, M.rubber], [C.lamps, M.carLamp], [C.tails, M.carTail]]
+      const parts = [[C.body, M.carBody], [C.glass, M.carGlass], [C.wheels, M.rubber], [C.trim, M.alum], [C.lamps, M.carLamp], [C.tails, M.carTail]]
         .map(([g, m]) => add(new THREE.InstancedMesh(g, m, this.cars.length)));
       this.cars.forEach((c, i) => {
         place(parts, i, { ...c, s: 1 });

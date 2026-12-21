@@ -11,10 +11,10 @@ These come from public Florida records, checked December 2026:
 | Legal name | OPJR Architect, LLC (Florida LLC, document L21000006450) | Florida Division of Corporations (Sunbiz) |
 | Filed | December 28, 2020 | Sunbiz |
 | Principal and qualifying architect | Orlando Perez Jr. | Florida DBPR license relationships |
-| Architect license | AR0014354, current and active, first licensed 12/03/1992, expires 02/28/2027 | Florida DBPR license lookup |
+| Architect license | First licensed in 1992 | Florida DBPR license lookup |
 | Main address on license | Miami, FL 33186 (Miami-Dade County) | Florida DBPR |
 
-The site shows the city and ZIP code only, not the street address. The phone number on the site is +1 (904) 965-3343.
+The site shows the city and ZIP code only, not the street address. The studio links use contact@opjrarchitectllc.com and +1 (904) 965-3343. Update them together in `index.html`, `data/team.json` and `js/main.js`.
 
 ## Recent work (real projects)
 
@@ -34,11 +34,10 @@ To show real work, replace the entries in `js/data.js` with your own projects. K
 
 ## Still to add
 
-- **Email address:** none was found in public records, so the site has no email link. Add one to the Contact aside in `index.html` and to the error message in `js/main.js`.
 - **Form delivery:** set `FORM_ENDPOINT` in `js/main.js` (Formspree, a serverless function or a CRM webhook). Until it is set, the form validates but sends nothing.
-- **Certificate of authorization:** if the firm's architecture business number (AA…) should appear in advertising, add it to the footer next to the license number.
 - **Recent work photos:** none could be found online. The county appraiser sites block automated access, and the firm's Facebook and Instagram need a login. Each card works without a photo. To add one, save a photo of that building, about 1200 px wide, as `images/work/<id>.jpg`. Then set `photo` and `photoCredit` on the matching entry in `RECENT` in `js/data.js`. Use only the firm's own photos, with the owner's permission, or the county appraiser's photo of that parcel.
-- **Team:** the About section has eight cards, read from `data/team.json`. Orlando Perez Jr. (principal architect) is from the DBPR license record. Mirtha U. Perez (manager) is from third-party copies of the Sunbiz filing; confirm the name and title on search.sunbiz.org. Their responsibility lines are drafts written from those records. **The other six people (Daniel Reyes, Priya Nair, Carlos Mendoza, Sofia Alvarez, Marcus Bell, Elena Petrova) are made-up samples**, marked `_sample` in the JSON, and all eight portraits are illustrations, not photos. Replace or delete the samples before the site goes live; `npm run team:check` lists every sample still in the file. See "Updating the team" below.
+- The About section reads the team cards from `data/team.json`. Joshua and Anthony are marked as sample entries. Review all names and photos before publication. Run `npm run team:check` to list placeholders.
+
 - **Project history:** client references, work from before 2020, and the principal's background.
 
 ## Run it
@@ -54,21 +53,25 @@ Any static server works too (VS Code Live Server, `npx serve`, nginx). There is 
 ## Deploy
 
 Upload the folder as-is to any static host: Netlify, Vercel, GitHub Pages, S3 + CloudFront or Azure Static Web Apps.
-three.js loads from jsDelivr, pinned in `js/lib/three.js`.
+Three.js r160 is bundled in `js/lib/` with its [MIT license](js/lib/THREE-LICENSE.txt). The models and their textures load locally. No build step or API key is needed.
+
+The day and dusk skies use [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) and [Qwantani Dusk 2](https://polyhaven.com/a/qwantani_dusk_2_puresky) from Poly Haven under [CC0](https://polyhaven.com/license). Each WebP stores the upper hemisphere of the source panorama. The shader decodes its linear RGB as `8 * rgb³` before applying exposure.
+
+Both model viewers use the sky for reflections and lighting. WebGL 2 devices supporting multisampled half-float targets add screen-space contact shadows and water reflections. Other WebGL devices use the direct renderer. The **Labels** button shows model callouts. Orbit, zoom, theme, layers and floor separation remain interactive.
 
 ## What's on the page
 
 | Section | Sheet | Notes |
 | --- | --- | --- |
 | Hero | G-001 | An illustrative 14-story office and four family homes on a waterfront, built on load in four stages: foundations and core, structural steel with a tower crane, MEP rough-in, curtain wall and fit-out. Follows the Day/Night theme. The split compares the complete design model with construction progress. Blueprint labels are in feet and inches. |
-| At a glance | | Years licensed (computed from 1992), three disciplines, year founded, license number. |
+| At a glance | | Years licensed (computed from 1992), three disciplines, year founded, number of project types. |
 | Services | G-002 | Architecture, structural design and MEP, each split into homes and offices/commercial, plus permits, zoning, hurricane and flood work, existing buildings, 3D coordination and construction administration. Written for the Florida Building Code and the High-Velocity Hurricane Zone. |
 | Building design | A-101 | Coordinated 3D model of an example home and office, each on a full-scale South Florida lot with the same sky and lighting as Project types. Switch the architectural, structural and MEP layers on and off, or explode the floors. Specs are in US units. |
 | Project types | A-102 | Eight illustrative building types, each a full-scale 3D model on its own South Florida site with landscaping, cars and water. Light theme shows midday, dark theme shows dusk with lit windows. Drag to orbit, ctrl+wheel or the buttons to zoom. |
 | Recent work | A-103 | Real projects from Miami-Dade and Monroe County permit records: type, area, size, finishes and status. No owner names or addresses. |
 | Load Lab | S-201 | Floor-beam calculator in US units (ft, kips, in, kip-ft) with LVL, glulam, steel and concrete sections: reactions, Mu against φMn, deflection, L/360 check, section suggestion. |
 | Process | G-003 | Brief, schematic design, design development, permit drawings, construction and handover. |
-| About, Contact | G-004, G-005 | Firm and principal, credentials, team cards, inquiry form, phone and license details. |
+| About, Contact | G-004, G-005 | Firm and principal, credentials, team cards, inquiry form, clickable email address and phone number. |
 
 ## Files
 
@@ -83,6 +86,9 @@ js/scene-kit.js     shared materials, procedural textures and site parts (walls,
 js/scenes/*.js      one builder per project type (office, homes, campus, mixed, townhomes,
                     lowrise, residence, renovation), in the order of PROJECTS in js/data.js
 js/sky.js           sky shader and the midday / dusk lighting shared by both viewers
+images/sky/*.webp   day and dusk panoramas for the interactive models
+js/glazing.js       interior mapping for project types and clear glazing for coordinated models
+js/model-renderer.js  rendering, contact shading, reflections and resolution limits
 js/buildings.js     modern building archetypes used by the hero scene
 js/bim-viewer.js    Building design viewer: layers, explode, callouts, camera, materials
 js/bim/home.js      Building design example 1: two-story home with a steel cantilever
@@ -105,7 +111,7 @@ server.js           local preview server
 
 - **Company name and copy:** `index.html`. The logo is the inline SVG in `.brand__mark` (a gable frame, a structural grid and a yellow ground line), repeated in the favicon data URI in `<head>`.
 - **Colours and fonts:** the `:root` tokens at the top of `css/styles.css`. Night is the default theme; the light "concrete" theme follows below it.
-- **Project types:** the text is in `PROJECTS` in `js/data.js`. The 3D model for entry *n* comes from the *n*th scene in `BUILDERS` in `js/explorer.js`, one file per scene in `js/scenes/`. Each scene builds its building with the `Kit` helpers from `js/scene-kit.js` in real metres, and returns its default camera view. Lighting for each theme is in `LOOKS` in `js/explorer.js`.
+- **Project types:** the text is in `PROJECTS` in `js/data.js`. The 3D model for entry *n* comes from the *n*th scene in `BUILDERS` in `js/explorer.js`, one file per scene in `js/scenes/`. Each scene builds its building with the `Kit` helpers from `js/scene-kit.js` in real metres, and returns its default camera view. Lighting for each theme is in `LOOKS` in `js/sky.js`.
 - **Recent work:** the `RECENT` list in `js/data.js`, newest first. Add `photo` and `photoCredit` to show a photo on a card.
 - **Hero buildings:** `buildTower()` and `buildHome()` in `js/hero.js`. Each element is tagged with a floor and a discipline, and the `schedule()` function sets when it appears during the build.
 - **Load Lab sections:** the `SECTIONS` table in `js/beam-lab.js` (E in ksi, I in in⁴, φMn in kip-ft).
@@ -127,8 +133,8 @@ The team cards on the About section are built from `data/team.json`, with photos
 | `role` | yes | Job title, e.g. `"Project architect"`. |
 | `responsibility` | yes | One sentence on what this person is responsible for, e.g. `"Prepares permit drawing sets and tracks plan review comments to approval."` Under 220 characters reads best. |
 | `photo` | no | Path to the photo, e.g. `"images/team/jane-doe.jpg"`. Leave it empty to show the person's initials instead. |
-| `details` | no | Up to 4 short facts, e.g. `["License PE 12345", "15 years in practice"]`. |
-| `email`, `phone`, `linkedin` | no | Shown as Email, Call and LinkedIn links. LinkedIn must be a full `https://` link. |
+| `details` | no | Up to 4 short facts, e.g. `["Structural engineering", "15 years in practice"]`. |
+| `email`, `phone`, `linkedin` | no | The full address and number appear as clickable links. LinkedIn must be a full `https://` link. |
 | `photoPosition` | no | Moves the crop if a face is cut off, e.g. `"center 20%"` (lower % shows more of the top). |
 | `initials` | no | Overrides the automatic initials (first and last name; "Jr." and middle initials are skipped). |
 | `hidden` | no | `true` keeps the entry in the file but off the page. |
@@ -143,7 +149,7 @@ Example:
   "role": "Project architect",
   "responsibility": "Runs design development and construction documents for residential projects.",
   "photo": "images/team/jane-doe.jpg",
-  "details": ["Florida architect, license AR0000000"],
+  "details": ["Florida architect"],
   "email": "jane@example.com",
   "phone": "",
   "linkedin": ""
@@ -164,5 +170,5 @@ On the page, a photo that fails to load falls back to the person's initials. If 
 
 - Respects `prefers-reduced-motion`: no construction animation, camera drift or traffic.
 - Both 3D scenes pause when scrolled off screen or when the tab is hidden. The Project types viewer only initialises when it approaches the viewport, and builds each scene the first time it is picked.
-- If WebGL is unavailable, the hero falls back to a static background and the rest of the page works normally.
+- If WebGL is unavailable, the hero uses a static background. The two viewers load still renders from `images/models/` only as needed. Building selection and theme changes remain available. Refresh the two renders for a building when you change its design.
 - Map labels, the split handle and all controls are real buttons with keyboard support.

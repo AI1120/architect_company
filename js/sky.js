@@ -1,60 +1,155 @@
-// Shared sky and lighting for the 3D viewers: midday for the light theme, dusk for the dark theme.
-// Colours are linear values (set with THREE.LinearSRGBColorSpace) so the sky horizon matches the fog exactly.
+// Lighting shared by the two interactive model viewers. All lighting math is linear.
+import * as THREE from './lib/three.js';
+
 export const LOOKS = {
   day: {
-    skyTop: '#4f86c6', horizon: '#dde6ea', glow: '#fff4dc', sunColor: '#fff6ea', sunDir: [-0.5, 0.72, 0.48],
-    sunI: 3.0, hemiSky: '#cfe2ff', hemiGround: '#8a8170', hemiI: 0.55, exposure: 0.9, lit: 0, lamps: 0,
-    water: '#3b7381', env: { top: '#5d93cf', horizon: '#e6edf0', ground: '#7a7563' }, envSun: 6, cloud: 0.85, cloudLight: 0.82,
+    panorama: 'day', gain: 1.35, sunU: 1218 / 2048,
+    horizon: '#c0d0e0', zenith: '#4278b9', ground: '#849794',
+    sunColor: '#fff1d8', sunDir: [0.64, 1.1, 0.76], sunI: 3.65,
+    hemiSky: '#c2dfff', hemiGround: '#968368', hemiI: 0.65, exposure: 0.91,
+    water: '#176976', lit: 0,
   },
   dusk: {
-    skyTop: '#16264a', horizon: '#d89a74', glow: '#ff9d55', sunColor: '#ffb27a', sunDir: [-0.42, 0.1, -0.9],
-    sunI: 1.7, hemiSky: '#6a7cab', hemiGround: '#3a342e', hemiI: 0.95, exposure: 1.18, lit: 1, lamps: 1,
-    water: '#1b2d3a', env: { top: '#22355c', horizon: '#a08c84', ground: '#262421' }, envSun: 3, cloud: 0.7, cloudLight: 0.08,
+    panorama: 'dusk', gain: 0.178, sunU: 1211 / 2048,
+    horizon: '#b58380', zenith: '#283c72', ground: '#252634',
+    sunColor: '#ffad69', sunDir: [-0.58, 0.2, -0.86], sunI: 1.18,
+    hemiSky: '#8faaff', hemiGround: '#6b564f', hemiI: 0.55, exposure: 1.1,
+    water: '#112638', lit: 1,
   },
 };
 
-export const SKY_VS = /* glsl */ `
-varying vec3 vDir;
+const skyFragment = /* glsl */ `
+uniform vec3 horizon, zenith, ground;
+uniform float rotation, gain;
+uniform sampler2D panorama;
+uniform bool ready;
+varying vec3 direction;
 void main() {
-  vDir = position;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec3 d = normalize(direction);
+  // Each map contains just the upper hemisphere. The cube-root encoding
+  // preserves cloud highlights in a small, filterable 8-bit texture.
+  vec2 uv = vec2(atan(d.x, d.z) / 6.2831853 + rotation, asin(max(0., d.y)) / 1.5707963);
+  vec3 rgb = texture2D(panorama, uv).rgb;
+  vec3 sky = ready ? 8.0 * gain * rgb * rgb * rgb : mix(horizon, zenith, sqrt(max(d.y, 0.)));
+  sky = mix(horizon, sky, smoothstep(-0.02, 0.085, d.y));
+  #ifdef REFLECTION
+    // Break up the horizon reflected in low-e glass with distant treetops and buildings.
+    float a = atan(d.x, d.z) * 18.0;
+    float ridge = 0.025 + 0.018 * sin(a * 3.0) + 0.012 * sin(a * 12.0);
+    float block = fract(123.45 * sin(floor(a) * 3.7));
+    ridge += step(0.61, block) * 0.115 * block;
+    vec3 site = mix(ground * (0.4 + 0.45 * block), ground, smoothstep(0., 0.22, -d.y));
+    sky = mix(site, sky, smoothstep(ridge - 0.015, ridge + 0.015, d.y));
+  #endif
+  gl_FragColor = vec4(sky, 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`;
-// Not tone mapped, so the horizon matches the fog colour exactly (three.js applies fog after tone mapping).
-export const SKY_FS = /* glsl */ `
-uniform vec3 uTop;
-uniform vec3 uHorizon;
-uniform vec3 uGlow;
-uniform vec3 uSun;
-uniform vec3 uSunDir;
-uniform float uCloud;      // cloud cover, 0 = clear
-uniform float uCloudLight; // 1 = white clouds (midday), 0 = clouds take the horizon colour (dusk)
-varying vec3 vDir;
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { v += a * vnoise(p); p = p * 2.03 + 17.0; a *= 0.5; }
-  return v;
-}
-void main() {
-  vec3 d = normalize(vDir);
-  float h = d.y;
-  vec3 col = mix(uHorizon, uTop, pow(smoothstep(0.0, 0.62, h), 0.6));
-  float sd = max(dot(d, normalize(uSunDir)), 0.0);
-  col = mix(col, uGlow, pow(sd, 7.0) * 0.55 * (1.0 - smoothstep(0.0, 0.6, h)));
-  col += uSun * smoothstep(0.99968, 0.99985, sd);
-  // Fair-weather cumulus: noise on a flat cloud layer, thinning toward the horizon so it meets the fog cleanly.
-  if (h > 0.0 && uCloud > 0.0) {
-    vec2 uv = d.xz / (h + 0.1) * 1.15;
-    float c = smoothstep(0.5, 0.78, fbm(uv + vec2(7.1, 2.3))) * uCloud * smoothstep(0.03, 0.22, h);
-    float shade = smoothstep(0.35, 0.9, fbm(uv * 2.4 + 11.0));
-    vec3 cc = mix(uHorizon, vec3(1.0), uCloudLight) * (0.84 + 0.16 * shade);
-    cc = mix(cc, uGlow, pow(sd, 3.0) * 0.55);
-    col = mix(col, cc, c * 0.92);
+
+export function createLighting(renderer, scene, materials, invalidate) {
+  const sun = new THREE.DirectionalLight();
+  const hemi = new THREE.HemisphereLight();
+  const fog = new THREE.Fog(0xffffff, 100, 800);
+  scene.fog = fog;
+  scene.add(hemi, sun, sun.target);
+  sun.castShadow = true;
+  const size = Math.min(renderer.capabilities.maxTextureSize, window.innerWidth < 800 ? 1536 : 2048);
+  sun.shadow.mapSize.set(size, size);
+  sun.shadow.bias = -0.00009;
+  sun.shadow.normalBias = 0.026;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+
+  const sphere = new THREE.SphereGeometry(1, 40, 24);
+  const sky = new THREE.Mesh(sphere);
+  sky.scale.setScalar(3000);
+  sky.frustumCulled = false;
+  sky.renderOrder = -10;
+  scene.add(sky);
+  const cache = new Map();
+
+  function environment(look) {
+    if (cache.has(look)) return cache.get(look);
+    const [sx, , sz] = look.sunDir;
+    const uniforms = {
+      panorama: { value: null }, ready: { value: false },
+      rotation: { value: look.sunU - Math.atan2(sx, sz) / (Math.PI * 2) },
+      gain: { value: look.gain }, horizon: { value: new THREE.Color(look.horizon) },
+      zenith: { value: new THREE.Color(look.zenith) }, ground: { value: new THREE.Color(look.ground) },
+    };
+    const material = new THREE.ShaderMaterial({
+      uniforms, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      vertexShader: 'varying vec3 direction; void main(){ direction=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: skyFragment,
+    });
+    const entry = { material, texture: null };
+    cache.set(look, entry);
+    // Render a reflection probe once per theme. The main camera still sees
+    // the actual neighbourhood, including the ground below the horizon.
+    function bake() {
+      invalidate();
+      if (!renderer.extensions.has('EXT_color_buffer_float') &&
+          !renderer.extensions.has('EXT_color_buffer_half_float')) return;
+      const probe = new THREE.Scene();
+      const copy = material.clone();
+      copy.uniforms = uniforms;
+      copy.defines.REFLECTION = 1;
+      const dome = new THREE.Mesh(sphere, copy);
+      dome.scale.setScalar(50);
+      probe.add(dome);
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      entry.texture = pmrem.fromScene(probe, 0.012).texture;
+      pmrem.dispose();
+      copy.dispose();
+      if (sky.material === material) scene.environment = entry.texture;
+    }
+    const url = new URL('../images/sky/' + look.panorama + '.webp', import.meta.url);
+    new THREE.TextureLoader().load(url.href, (tex) => {
+      tex.wrapS = THREE.RepeatWrapping;
+      uniforms.panorama.value = tex;
+      uniforms.ready.value = true;
+      bake();
+    }, undefined, bake);
+    return entry;
   }
-  if (h < 0.0) col = uHorizon;
-  gl_FragColor = vec4(col, 1.0);
-}`;
+
+  let look;
+  function setTheme(dark) {
+    look = dark ? LOOKS.dusk : LOOKS.day;
+    const env = environment(look);
+    sky.material = env.material;
+    scene.environment = env.texture;
+    fog.color.set(look.horizon);
+    hemi.color.set(look.hemiSky);
+    hemi.groundColor.set(look.hemiGround);
+    hemi.intensity = look.hemiI;
+    sun.color.set(look.sunColor);
+    sun.intensity = look.sunI;
+    renderer.toneMappingExposure = look.exposure;
+    materials.spill.opacity = 0.19 * look.lit;
+    materials.spill.visible = !!look.lit;
+    materials.lamp.emissiveIntensity = 3.2 * look.lit;
+    materials.pool.emissiveIntensity = 0.04 + 0.42 * look.lit;
+    materials.water.color.set(look.water);
+    materials.glassLit.emissiveIntensity = look.lit;
+    materials.cwLit.emissiveIntensity = look.lit;
+    return look;
+  }
+
+  function placeSun(radius, target) {
+    if (!look) return;
+    sun.target.position.copy(target);
+    sun.position.set(...look.sunDir).setLength(radius * 3).add(target);
+    const c = sun.shadow.camera;
+    c.left = c.bottom = -radius;
+    c.right = c.top = radius;
+    c.near = 1;
+    c.far = radius * 6;
+    c.updateProjectionMatrix();
+    fog.near = radius * 1.2;
+    fog.far = radius * (look.lit ? 7 : 10);
+    renderer.shadowMap.needsUpdate = true;
+  }
+  return { sky, setTheme, placeSun };
+}

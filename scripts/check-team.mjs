@@ -129,7 +129,7 @@ members.forEach((m, i) => {
   else if (str(m.responsibility).length > 220) warn(label, `"responsibility" is ${str(m.responsibility).length} characters; under 220 reads best on a card`);
 
   if ('details' in m) {
-    if (!Array.isArray(m.details) || m.details.some((d) => typeof d !== 'string')) err(label, '"details" must be a list of text, e.g. ["License AR0000000", "15 years in practice"]');
+    if (!Array.isArray(m.details) || m.details.some((d) => typeof d !== 'string')) err(label, '"details" must be a list of text, e.g. ["Florida architect", "15 years in practice"]');
     else if (m.details.length > 4) warn(label, `${m.details.length} details; 4 or fewer keeps the cards even`);
   }
 

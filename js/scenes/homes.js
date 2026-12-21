@@ -102,6 +102,8 @@ export default function build(k) {
   k.win(F, -4.2, 4.1, 8.6, 2.3, { surround: null, cols: 5, lit: 0.6 });
   k.ext(M.wood, 1.6, 10, 3.6, 7.0, 2.6, 2.7);
   k.win(k.face(1, 2.7, 0), 6.6, 4.1, 0.7, 2.3, { surround: null, lit: 0.5 });
+  for (let i = 0; i < 12; i++) k.box(M.wood, .085, 2.92, .34, 1.94 + i * .34, 5.27, 2.88);
+  k.spill(-.86, .094, 1.7, 3.8, 4.2);
   F = k.face(10, -5.2, Math.PI / 2);
   for (const x of [-3.4, 3.6]) k.win(F, x, 4.3, 2.4, 1.8, { surround: null, cols: 2 });
   F = k.face(8, -5.75, Math.PI / 2);
@@ -227,7 +229,7 @@ export default function build(k) {
   }
   k.context({ n: 220, rMin: 50, rMax: 260, palms: 0.3, avoid: (x, z) => (Math.abs(x) < 50 && z > -30) || z > 10 && z < 150 });
   k.context({ n: 60, rMin: 150, rMax: 320, palms: 0.3, avoid: (x, z) => z < 150 });
-  return { view: { target: [4, 3.4, -1], dist: 76, theta: 0.45, phi: 0.19 }, R: 64 };
+  return { view: { target: [4, 3.4, -1], dist: 71, theta: 0.37, phi: 0.11 }, R: 64 };
 }
 
 function lerp(a, b, t) {

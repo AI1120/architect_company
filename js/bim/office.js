@@ -30,7 +30,7 @@ const DUCT = 0.96; // duct centre line
 const DH = 0.24; // duct depth
 const CEIL = 1.2; // top of the ceiling: 2.78 m (9 ft 1 in.) clear in the offices
 const SPAN = 1.15; // spandrel height: ceiling plenum and slab edge
-const SPM = 'cw'; // spandrel glass
+const SPM = 'spandrel'; // spandrel glass
 const qy = (a) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -186,20 +186,14 @@ export default function buildOffice({ k, site, M }) {
   const legsM = [M.dark, M.frame, M.awning, M.stuccoCream, M.dark];
   const skins = [M.doorWood, M.stuccoCream, M.deck];
   const person = (x, z, ry, y = P) => {
-    const F = site.face(x, z, ry, y);
-    const top = tops[Math.floor(rnd() * tops.length)];
-    const legs = legsM[Math.floor(rnd() * legsM.length)];
-    site.box(legs, 0.34, 0.86, 0.22, 0, 0.43, 0, F);
-    site.box(top, 0.44, 0.62, 0.27, 0, 1.17, 0, F);
-    for (const s of [-1, 1]) site.box(top, 0.1, 0.58, 0.13, s * 0.27, 1.16, 0, F);
-    site.box(skins[Math.floor(rnd() * skins.length)], 0.19, 0.24, 0.21, 0, 1.62, 0, F);
-    site.box(rnd() < 0.6 ? M.dark : M.doorWood, 0.21, 0.07, 0.23, 0, 1.76, 0, F);
+    site.person(x, z, ry, y, tops[Math.floor(rnd() * tops.length)], legsM[Math.floor(rnd() * legsM.length)], skins[Math.floor(rnd() * skins.length)]);
   };
   for (const [x, z, ry, y] of [
     [36.6, 9.2, 0.2], [36.9, 9.8, 3.1], [37.9, 4.4, 1.6], [33.0, 11.6, -1.5, G0], [39.2, 12.6, 1.4, 0.14], [52.4, -4, 1.6, 0.14],
     [8, 29.0, 0.1, 0.1], [8.7, 29.2, 3.0, 0.1], [-12, 32.4, 1.5, 0.16], [29, 33.6, -1.6, 0.16], [44, 31.8, 1.7, 0.16],
     [23.0, 22.4, 2.6, G0], [27.4, 23.0, 0.4, G0], [5, 22.0, 1.4], [-6.2, -8.6, 0], [17.5, -14.6, 3.1],
   ]) person(x, z, ry, y ?? P);
+  site.spill(35, G0 + .02, 10, 10, 7);
   // Neighbours: low buildings well inside the camera's orbit (r < 59 m from the building's centre) and
   // mid-rise blocks beyond it (r > 88 m), so the orbiting camera never passes through or just over a roof.
   site.ctxBlock(56, 70, 4, 22, 2, 3.6, M.stuccoGrey);
@@ -390,7 +384,7 @@ export default function buildOffice({ k, site, M }) {
         // A lobby clerestory: the glass above the door heads glows when the lobby is lit.
         fb(f, 'arch', 'glass', side, a, b, y0 + 0.06, clere ? y0 + clere : head, GL[0], GL[1]);
         if (clere) {
-          fb(f, 'arch', 'cwLit', side, a, b, y0 + clere, head, GL[0], GL[1]);
+          fb(f, 'arch', 'glass', side, a, b, y0 + clere, head, GL[0], GL[1]);
           fb(f, 'arch', 'mullion', side, a, b, y0 + clere - 0.03, y0 + clere + 0.03, MU[0], MU[1]);
         }
       }
@@ -401,7 +395,8 @@ export default function buildOffice({ k, site, M }) {
       for (let i = 0; i < n && shades; i++) {
         if (rnd() > shades) continue;
         const h = DROPS[Math.floor(rnd() * DROPS.length)];
-        fb(f, 'arch', 'cwLit', side, i * m + 0.04, (i + 1) * m - 0.04, head - h, head, GL[1], GL[1] + 0.006);
+        fb(f, 'arch', 'shade', side, i * m + 0.04, (i + 1) * m - 0.04, head - h, head, 0.082, 0.088);
+        fb(f, 'arch', 'metal', side, i * m + 0.04, (i + 1) * m - 0.04, head - h, head - h + 0.03, 0.07, 0.10);
       }
     }
     fb(f, 'arch', SPM, side, g0, g1, head, y1, GL[0], GL[1]);
@@ -410,7 +405,15 @@ export default function buildOffice({ k, site, M }) {
       if (skip.includes(i)) continue;
       const s = i * m;
       fb(f, 'arch', 'mullion', side, s - 0.035, s + 0.035, y0, y1, MU[0], MU[1]);
-      if (i % 2 === 0) fb(f, 'arch', 'metal', side, s - 0.022, s + 0.022, y0, y1, MU[1], 0.52);
+      if (i % 2 === 0) {
+        fb(f, 'arch', 'metal', side, s - 0.028, s + 0.028, y0, y1, MU[1], 0.58);
+        fb(f, 'arch', 'mullion', side, s - 0.044, s + 0.044, y0, y1, 0.58, 0.615);
+      }
+    }
+    // Horizontal shading blades and clips attach to the slab-edge mullions.
+    if (f > 0 && !parapet && (side === 'S' || side === 'N')) {
+      for (const d of [0.36, 0.56, 0.76]) fb(f, 'arch', 'metal', side, -0.25, L + 0.25, head, head + 0.055, d, d + 0.15);
+      for (let i = 0; i <= n; i += 2) fb(f, 'arch', 'mullion', side, i * m - 0.032, i * m + 0.032, head - 0.07, head, 0.25, 0.91);
     }
     if (side === 'S' || side === 'N') {
       for (const cx of [0, W]) {
@@ -427,7 +430,7 @@ export default function buildOffice({ k, site, M }) {
       cwStorey(0, 'S', y0, y1, { solid: [[-0.2, 9.0]], clere: 2.75 });
       cwStorey(0, 'N', y0, y1, { solid: [[-0.2, 9.0]], clere: 2.75 });
       cwStorey(0, 'W', y0, y1, { solid: [[0, 7.69], [10.77, 20]], cut: [[7.69, 10.77, 3.0, SPM]], skip: [6] });
-      cwStorey(0, 'E', y0, y1, { cut: [[8.98, 11.02, 2.75, 'cwLit']], skip: [6, 7], clere: 2.75 });
+      cwStorey(0, 'E', y0, y1, { cut: [[8.98, 11.02, 2.75, 'glass']], skip: [6, 7], clere: 2.75 });
     } else {
       for (const side of ['S', 'N', 'W', 'E']) cwStorey(f, side, y0, y1, { shades: 0.5 });
     }
@@ -941,7 +944,7 @@ export default function buildOffice({ k, site, M }) {
   return {
     kit: k,
     center: new THREE.Vector3(15, 11, 10),
-    view: { dist: 72, theta: 0.6, phi: 0.2, y: 10.5 },
+    view: { dist: 62, theta: 0.65, phi: 0.12, y: 10.5 },
     gap: 4.2,
     R: 58,
     labels: [

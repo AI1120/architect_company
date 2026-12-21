@@ -69,6 +69,11 @@ export default function build(k) {
     k.box(M.trim, 11, 0.45, 5, ex, 4.55, 2.5, E);
     k.box(M.lamp, 9, 0.03, 0.4, ex, 4.31, 2.6, E);
     for (const s of [-1, 1]) k.box(M.steel, 0.24, 4.35, 0.24, ex + s * 4.8, 2.175, 4.4, E);
+    // A double door with sidelights under each entrance canopy.
+    for (const sign of [-1, 1]) {
+      k.door(E, ex + sign * .74, .3, 1.42, 2.9, M.glassLit);
+      for (const dx of [-1, 1]) k.box(M.steel, .08, 3.95, .22, ex + sign * 2.2 + dx * .58, 2.28, .11, E);
+    }
     return top;
   };
   // A: west wing, five floors, glass with vertical aluminium fins; lobby on the courtyard.
@@ -285,5 +290,5 @@ export default function build(k) {
     }
   }
   k.context({ n: 140, rMin: 95, rMax: 300, palms: 0.35, avoid: built });
-  return { view: { target: [-6, 7, -14], dist: 196, theta: 0.5, phi: 0.22 }, R: 96 };
+  return { view: { target: [-6, 7, -14], dist: 172, theta: 0.51, phi: 0.27 }, R: 96 };
 }

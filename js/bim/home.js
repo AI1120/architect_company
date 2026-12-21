@@ -260,6 +260,8 @@ export default function buildHome({ k, site, M }) {
     k.cyl(-1, X, 'light', x, 0.47, z, 0.055, 0.07);
     k.cyl(-1, X, 'dark', x, 0.54, z, 0.075, 0.025);
   }
+  site.spill(1.9, .085, -1.3, 3.6, 5);
+  for (const x of [13, 15]) site.spill(x, TY + .02, 4.5, 3.8, 8.5);
   // Landscape uplights: at the palms and washing the dark ground-floor front from the planting bed.
   for (const [x, z] of [[-0.6, -5.3], [-6.8, -6.7], [27.4, -2.0], [24.6, 11.2], [18.0, 12.0], [0.55, -0.45], [4.6, -0.35], [7.8, -0.35], [11.4, -0.35]]) {
     k.cyl(-1, X, 'dark', x, 0, z, 0.06, 0.1);
@@ -307,7 +309,7 @@ export default function buildHome({ k, site, M }) {
     k.box(-1, X, 'dark', x0, TY - 0.05, z0, x1, TY, z1);
   }
   for (let i = 0; i < 3; i++) k.box(-1, X, 'pooltile', px0 + 0.02, 0.02, pz0 + 0.02, px0 + 1.2 - i * 0.4, 0.08 + i * 0.05, pz1 - 0.02);
-  k.box(-1, X, 'water', px0, 0.02, pz0, px1, TY - 0.07, pz1);
+  k.box(-1, X, 'pool', px0, 0.02, pz0, px1, TY - 0.07, pz1);
   // Steps down to the lawn at the front and back of the terrace.
   k.box(-1, X, 'paver', 12.0, 0, -0.95, 26.0, 0.15, -0.6);
   k.box(-1, X, 'paver', 12.0, 0, 9.6, 26.0, 0.15, 9.95);
@@ -594,6 +596,13 @@ export default function buildHome({ k, site, M }) {
   // ---- Level 1 shell: white stucco over foam, deep reveals, bronze picture-frame surrounds on the street front ----
   const uin = { yi0: L1, yi1: T1 - 0.03 };
   aWall(1, uF, 2.9, 16.1, SB, T1, [win(3.9, 6.7, L1 + 0.6, L1 + 2.44, 2, { sur: dark }), win(8.0, 10.8, L1 + 0.6, L1 + 2.44, 2, { sur: dark }), win(12.2, 15.3, L1 + 0.6, L1 + 2.44, 3, { sur: dark })], 'render', 0.195, 0.35, { ...uin, c0: 3.25, c1: 15.75 });
+  // Vertical cedar screens stand clear of the stucco piers between the bedroom windows.
+  for (const [a, b] of [[3.0, 3.63], [6.96, 7.73], [11.07, 11.94], [15.55, 16.02]]) {
+    for (const y of [L1 + 0.52, L1 + 2.48]) k.box(1, A, 'mullion', a, y, -0.17, b, y + 0.04, -0.1);
+    for (let x = a; x < b - 0.04; x += 0.108) k.box(1, A, 'wood', x, L1 + 0.48, -0.295, x + 0.055, L1 + 2.55, -0.17);
+  }
+  k.box(1, A, 'mullion', 2.9, SB, -0.118, 16.1, SB + 0.045, -0.1);
+  k.box(1, A, 'mullion', 16.1, SB, -0.1, 16.118, SB + 0.045, 9.1);
   aWall(1, uR, 2.9, 16.1, SB, T1, [win(4.6, 7.0, L1 + 0.9, L1 + 2.44, 2), win(9.6, 10.9, L1 + 1.45, L1 + 2.25), win(14.0, 15.3, L1 + 1.45, L1 + 2.25)], 'render', 0.195, 0.35, { ...uin, c0: 3.25, c1: 15.75 });
   aWall(1, uW, 0.095, 8.905, SB, T1, [win(1.3, 2.5, L1 + 0.6, L1 + 2.44), win(7.3, 8.3, L1 + 0.9, L1 + 2.44)], 'render', 0.195, 0.35, { ...uin, c0: 0.25, c1: 8.75 });
   aWall(1, uE, 0.095, 8.905, SB, T1, [win(0.6, 5.3, L1, L1 + 2.44, 3, { kind: 'slide' }), win(6.5, 8.2, L1 + 1.45, L1 + 2.25)], 'render', 0.195, 0.35, { ...uin, c0: 0.25, c1: 8.75 });
@@ -906,7 +915,7 @@ export default function buildHome({ k, site, M }) {
   return {
     kit: k,
     center: new THREE.Vector3(9, 3.4, 4.5),
-    view: { dist: 33.5, theta: 2.45, phi: 0.2, y: 3.2 },
+    view: { dist: 28, theta: 2.36, phi: 0.135, y: 3.3 },
     gap: 2.9,
     R: 26,
     labels: [

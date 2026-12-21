@@ -19,20 +19,8 @@ function skin(k, mat, F, xa, xb, ya, yb, t, holes) {
   }
 }
 
-// A simple standing figure for scale, facing local +z.
-function person(k, x, z, ry, shirt, legs = k.M.dark, y = 0.14) {
-  const { M } = k;
-  const F = k.face(x, z, ry, y);
-  k.box(legs, 0.14, 0.84, 0.17, -0.09, 0.42, 0, F);
-  k.box(legs, 0.14, 0.84, 0.17, 0.09, 0.42, 0, F);
-  k.box(shirt, 0.4, 0.6, 0.23, 0, 1.13, 0, F);
-  k.box(shirt, 0.09, 0.56, 0.11, -0.25, 1.12, 0.01, F);
-  k.box(shirt, 0.09, 0.56, 0.11, 0.25, 1.12, 0.01, F);
-  k.box(M.timber, 0.17, 0.12, 0.17, 0, 1.47, 0, F);
-  k.box(M.timber, 0.2, 0.24, 0.22, 0, 1.62, 0, F);
-}
-
 export default function build(k) {
+  const person = (x, z, angle, shirt, legs, y = 0.14) => k.person(x, z, angle, y, shirt, legs);
   const { M } = k;
   k.site();
   const X0 = -20;
@@ -56,6 +44,8 @@ export default function build(k) {
     for (let b = 0; b < bays; b++) {
       const xc = -f.len / 2 + 2.5 + b * 5;
       if (key === 'front') {
+        // Exposed brick soldier course above the shop windows.
+        for (let j = -8; j <= 8; j++) k.box(M.brick, .205, .245, .085, xc + j * .22, 4.62, .035, f.F);
         // New aluminium storefronts in the old shop openings, with kick plates and transoms.
         holes.push([xc - 1.8, xc + 1.8, 0.6, 4.0]);
         k.win(Fi, xc, 0.6, 3.6, 3.4, { surround: null, cols: xc === 2.5 ? 4 : 3, transom: 1, lit: 0.85 });
@@ -232,15 +222,15 @@ export default function build(k) {
     }
   }
   // Street life: a few people on the sidewalks and the roof terrace.
-  person(k, -8.6, 13.2, 1.5, M.white);
-  person(k, -7.9, 13.6, 1.4, M.awning, M.frame);
-  person(k, 6.2, 14.6, -2.9, M.carTail);
-  person(k, 15.5, 12.8, -1.6, M.paint, M.frame);
-  person(k, 2.5, 13.2, 3.0, M.dark, M.stuccoGrey);
-  person(k, -22, 28.2, -1.5, M.yellow);
-  person(k, 12, 28.6, 1.6, M.white, M.awning);
-  person(k, 3, 9.2, 0, M.frame, M.dark, roofY + 0.1);
-  person(k, -6, 7.4, 2.6, M.white, M.frame, roofY + 0.1);
+  person(-8.6, 13.2, 1.5, M.white);
+  person(-7.9, 13.6, 1.4, M.awning, M.frame);
+  person(6.2, 14.6, -2.9, M.carTail);
+  person(15.5, 12.8, -1.6, M.paint, M.frame);
+  person(2.5, 13.2, 3.0, M.dark, M.stuccoGrey);
+  person(-22, 28.2, -1.5, M.yellow);
+  person(12, 28.6, 1.6, M.white, M.awning);
+  person(3, 9.2, 0, M.frame, M.dark, roofY + 0.1);
+  person(-6, 7.4, 2.6, M.white, M.frame, roofY + 0.1);
   // Far side: a small park.
   for (const [x, z, s] of [[-40, 37, 1.1], [-26, 40, 1.0], [-58, 39, 1.05], [70, 40, 1.0]]) k.tree(x, z, s);
   for (const [x, z] of [[-33, 33], [-14, 34], [-52, 34.5]]) k.palm(x, z, k.r(0.9, 1.05), 2 + Math.floor(k.r(0, 2)));
@@ -280,5 +270,5 @@ export default function build(k) {
     palms: 0.35,
     avoid: (px, pz) => (Math.abs(px) < 100 && pz > -56 && pz < 45) || (pz > -55 && pz < -42) || bg.some((r) => px > r[0] && px < r[1] && pz > r[2] && pz < r[3]),
   });
-  return { view: { target: [2, 8, 4], dist: 84, theta: 0.36, phi: 0.2 }, R: 64 };
+  return { view: { target: [2, 8, 4], dist: 69, theta: 0.43, phi: 0.105 }, R: 64 };
 }

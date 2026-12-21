@@ -1,18 +1,6 @@
 // 7. Custom residence: a long upper floor carried 15 m out on storey-deep steel trusses, 6 m of it over the water;
 // green roofs on both levels; a raised pool terrace with an infinity edge to the bay; a dock and a boat.
 
-// A simple standing figure for scale, facing local +z.
-function person(k, x, z, ry, y, shirt, legs = k.M.dark) {
-  const { M } = k;
-  const F = k.face(x, z, ry, y);
-  k.box(legs, 0.14, 0.84, 0.17, -0.09, 0.42, 0, F);
-  k.box(legs, 0.14, 0.84, 0.17, 0.09, 0.42, 0, F);
-  k.box(shirt, 0.4, 0.6, 0.23, 0, 1.13, 0, F);
-  k.box(shirt, 0.09, 0.56, 0.11, -0.25, 1.12, 0.01, F);
-  k.box(shirt, 0.09, 0.56, 0.11, 0.25, 1.12, 0.01, F);
-  k.box(M.timber, 0.17, 0.12, 0.17, 0, 1.47, 0, F);
-  k.box(M.timber, 0.2, 0.24, 0.22, 0, 1.62, 0, F);
-}
 
 // Pool lounger, feet toward +z.
 function lounger(k, x, z, y) {
@@ -120,6 +108,12 @@ export default function build(k) {
     for (let i = 0; i <= 10; i++) {
       const z = Math.min(bz1 - 0.16, Math.max(bz0 + 0.16, bz0 + i * 3));
       k.ext(S, x - 0.125, x + 0.125, yb, yt, z - 0.16, z + 0.16);
+      // Bolted gusset plates at the upper and lower truss nodes.
+      const face = x + Math.sign(x) * .145;
+      for (const y of [yb + .095, yt - .095]) {
+        k.box(M.steel, .045, .41, .35, face, y, z);
+        for (const dy of [-.12, .12]) for (const dz of [-.09, .09]) k.box(M.alum, .075, .044, .044, face, y + dy, z + dz);
+      }
       if (i === 10) continue;
       const za = bz0 + i * 3;
       const zb = za + 3;
@@ -169,13 +163,14 @@ export default function build(k) {
       k.ext(M.frame, x - 0.03, x + 0.03, fy, fy + 0.42, z - 0.03, z + 0.03);
     }
   }
-  person(k, -10.6, 2.4, 0.6, fy, M.white, M.frame);
-  person(k, 3.9, 6.4, -2.4, fy, M.awning);
+  k.person(-10.6, 2.4, 0.6, fy, M.white, M.frame);
+  k.person(3.9, 6.4, -2.4, fy, M.awning);
 
   // ---------- Dock along the seawall, the boat moored under the tip of the cantilever ----------
   k.ext(M.deck, -7, 11, 0.12, 0.32, shore, shore + 2.4);
   for (let x = -6.7; x < 11; x += 3.0) for (const z of [shore + 0.3, shore + 2.1]) k.ext(M.pile, x - 0.15, x + 0.15, -2.4, 0.8, z - 0.15, z + 0.15);
   k.boat(1.5, shore + 4.1, 0);
+  k.spill(-9, fy + .02, .1, 10, 4);
   // Stepping stones from the terrace steps to the dock.
   for (let i = 0; i < 9; i++) {
     const x = 7.4 + i * 1.05;
@@ -238,5 +233,5 @@ export default function build(k) {
     palms: 0.42,
     avoid: (x, zz) => zz > shore - 4 || (x > -36 && x < 30 && zz > -36) || (zz > -57 && zz < -44) || (Math.abs(x + 60) < 14 && zz > -18) || (Math.abs(x - 54) < 12 && zz > -18) || (zz < -55 && zz > -74),
   });
-  return { view: { target: [-3, 4.5, 3], dist: 63, theta: -0.8, phi: 0.17 }, R: 48 };
+  return { view: { target: [-3, 4.5, 3], dist: 54, theta: -0.79, phi: 0.104 }, R: 48 };
 }

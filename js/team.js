@@ -51,10 +51,10 @@ function card(m) {
 
   const links = [];
   const email = text(m.email);
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) links.push(`<a href="mailto:${esc(email)}" title="${esc(email)}">Email</a>`);
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) links.push(`<a href="mailto:${esc(email)}">${esc(email)}</a>`);
   const phone = text(m.phone);
   const tel = phone.replace(/[^\d+]/g, '');
-  if (tel.replace(/\D/g, '').length >= 7) links.push(`<a href="tel:${esc(tel)}" title="${esc(phone)}">Call</a>`);
+  if (tel.replace(/\D/g, '').length >= 7) links.push(`<a href="tel:${esc(tel)}">${esc(phone)}</a>`);
   const linkedin = safeUrl(m.linkedin);
   if (/^https?:\/\//i.test(linkedin)) links.push(`<a href="${esc(linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`);
 

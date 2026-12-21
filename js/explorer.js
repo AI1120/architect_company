@@ -4,9 +4,9 @@
 // Scenes are in js/scenes/ (one per project type, in PROJECTS order) and are built the first time they are shown.
 import * as THREE from './lib/three.js';
 import { clamp, lerp, easeInOutCubic } from './noise.js';
-import { makeEnvironment } from './materials.js';
 import { Kit, createMaterials, createShared } from './scene-kit.js';
-import { LOOKS, SKY_VS, SKY_FS } from './sky.js';
+import { modelRenderer, sizeViewer } from './model-renderer.js';
+import { createLighting } from './sky.js';
 import office from './scenes/office.js';
 import homes from './scenes/homes.js';
 import campus from './scenes/campus.js';
@@ -26,50 +26,18 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
     console.warn('WebGL is not available for the project types viewer.', err);
     return null;
   }
-  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false; // the sun and the buildings never move, so shadows render only on change
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 1, 5000);
-  const fog = new THREE.Fog(0xffffff, 300, 1500);
-  scene.fog = fog;
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
-  const sun = new THREE.DirectionalLight(0xffffff, 3);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
-  sun.shadow.bias = -0.0002;
-  sun.shadow.normalBias = 0.05;
-  scene.add(hemi, sun, sun.target);
-
-  const raw = (c, hex) => c.setStyle(hex, THREE.LinearSRGBColorSpace);
-  const skyU = {
-    uTop: { value: new THREE.Color() },
-    uHorizon: { value: new THREE.Color() },
-    uGlow: { value: new THREE.Color() },
-    uSun: { value: new THREE.Color() },
-    uSunDir: { value: new THREE.Vector3() },
-    uCloud: { value: 0 },
-    uCloudLight: { value: 1 },
-  };
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(3000, 32, 16),
-    new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false })
-  );
-  sky.renderOrder = -10;
-  sky.frustumCulled = false;
-  scene.add(sky);
-
-  const envs = {};
-  for (const [key, L] of Object.entries(LOOKS)) {
-    envs[key] = makeEnvironment(renderer, { ...L.env, panel: 0, sunDir: new THREE.Vector3(...L.sunDir), sun: L.envSun });
-  }
-
   const M = createMaterials();
+  // With reduced motion there is no idle orbit or moving water. Repaint only on changes.
+  let dirty = true;
+  const invalidate = () => { dirty = true; };
+  canvas.addEventListener('webglcontextrestored', invalidate);
+  const lighting = createLighting(renderer, scene, M, invalidate);
+  const render = modelRenderer(renderer, scene, camera, M.water);
   const S = createShared();
   const sets = [];
   function ensure(i) {
@@ -85,49 +53,14 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
     return sets[i];
   }
 
-  let isDark = dark;
   let current = -1;
   function placeSun() {
     const set = sets[current];
-    if (!set) return;
-    const L = isDark ? LOOKS.dusk : LOOKS.day;
-    const dir = new THREE.Vector3(...L.sunDir).normalize();
-    const t = new THREE.Vector3(...set.view.target).setY(0);
-    sun.target.position.copy(t);
-    sun.position.copy(t).addScaledVector(dir, set.R * 3);
-    const c = sun.shadow.camera;
-    c.left = c.bottom = -set.R;
-    c.right = c.top = set.R;
-    c.near = 1;
-    c.far = set.R * 6;
-    c.updateProjectionMatrix();
-    fog.near = set.R * 2.2;
-    fog.far = set.R * 15;
-    renderer.shadowMap.needsUpdate = true;
+    if (set) lighting.placeSun(set.R, new THREE.Vector3(...set.view.target));
   }
   function setTheme(d) {
-    isDark = d;
-    const L = d ? LOOKS.dusk : LOOKS.day;
-    raw(skyU.uTop.value, L.skyTop);
-    raw(skyU.uHorizon.value, L.horizon);
-    raw(skyU.uGlow.value, L.glow);
-    raw(skyU.uSun.value, L.sunColor);
-    skyU.uSunDir.value.set(...L.sunDir).normalize();
-    skyU.uCloud.value = L.cloud;
-    skyU.uCloudLight.value = L.cloudLight;
-    raw(fog.color, L.horizon);
-    hemi.color.set(L.hemiSky);
-    hemi.groundColor.set(L.hemiGround);
-    hemi.intensity = L.hemiI;
-    sun.color.set(L.sunColor);
-    sun.intensity = L.sunI;
-    renderer.toneMappingExposure = L.exposure;
-    scene.environment = envs[d ? 'dusk' : 'day'];
-    M.glassLit.emissiveIntensity = L.lit * 1.3;
-    M.cwLit.emissiveIntensity = L.lit * 1.1;
-    M.lamp.emissiveIntensity = L.lamps * 4;
-    M.pool.emissiveIntensity = 0.05 + L.lit * 0.55;
-    M.water.color.set(L.water);
+    invalidate();
+    lighting.setTheme(d);
     placeSun();
   }
 
@@ -135,7 +68,7 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
   const cam = { target: new THREE.Vector3(), dist: 100, theta: 0.5, phi: 0.4 };
   let flight = null;
   let elapsed = 0;
-  let lastInteract = -10;
+  let lastInteract = 0;
   const fit = () => (camera.aspect < 0.9 ? 1.5 : camera.aspect < 1.3 ? 1.2 : 1);
   const viewOf = (i) => {
     const v = sets[i].view;
@@ -148,6 +81,7 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
     return a + d * t;
   };
   function flyTo(view, d = 1.4) {
+    lastInteract = elapsed;
     flight = { from: { target: cam.target.clone(), dist: cam.dist, theta: cam.theta, phi: cam.phi }, to: view, t: 0, d: reducedMotion ? 0.001 : d };
   }
   function applyCamera() {
@@ -158,10 +92,11 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
       cam.target.z + cam.dist * Math.cos(cam.theta) * cp
     );
     camera.lookAt(cam.target);
-    sky.position.copy(camera.position);
+    lighting.sky.position.copy(camera.position);
   }
 
   function show(i) {
+    invalidate();
     ensure(i);
     sets.forEach((s, k) => {
       if (s) s.group.visible = k === i;
@@ -171,11 +106,13 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
   }
   let swapTimer = 0;
   function select(i, fly) {
+    clearTimeout(swapTimer);
+    stage.classList.remove('is-swapping');
+    lastInteract = elapsed;
     if (i === current) {
       if (fly) flyTo(viewOf(i));
       return;
     }
-    clearTimeout(swapTimer);
     if (!fly || reducedMotion || current < 0) {
       show(i);
       Object.assign(cam, viewOf(i));
@@ -193,6 +130,7 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
     }, 260);
   }
   function zoom(f) {
+    invalidate();
     flight = null;
     const base = sets[current] ? sets[current].view.dist * fit() : 100;
     cam.dist = clamp(cam.dist * f, base * 0.35, base * 2.2);
@@ -209,6 +147,7 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
   });
   stage.addEventListener('pointermove', (e) => {
     if (!drag) return;
+    invalidate();
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
     drag.x = e.clientX;
@@ -232,13 +171,19 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
 
   // ---------- Resize / loop ----------
   function resize() {
+    invalidate();
     const w = Math.max(stage.clientWidth, 1);
     const h = Math.max(stage.clientHeight, 1);
     const before = fit();
-    renderer.setSize(w, h, false);
+    sizeViewer(renderer, w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    cam.dist *= fit() / before;
+    const scale = fit() / before;
+    cam.dist *= scale;
+    if (flight) {
+      flight.from.dist *= scale;
+      flight.to.dist *= scale;
+    }
   }
   const ro = new ResizeObserver(resize);
   ro.observe(stage);
@@ -250,6 +195,8 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
     raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05);
     elapsed += dt;
+    if (reducedMotion && !dirty && !flight) return;
+    dirty = false;
     if (flight) {
       flight.t += dt;
       const k = easeInOutCubic(clamp(flight.t / flight.d, 0, 1));
@@ -258,7 +205,7 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
       cam.theta = lerpAngle(flight.from.theta, flight.to.theta, k);
       cam.phi = lerp(flight.from.phi, flight.to.phi, k);
       if (k >= 1) flight = null;
-    } else if (!reducedMotion && !drag && elapsed - lastInteract > 6) {
+    } else if (!reducedMotion && !drag && elapsed - lastInteract > 8) {
       cam.theta += dt * 0.03;
     }
     if (!reducedMotion) {
@@ -266,7 +213,7 @@ export function createExplorer({ canvas, stage, dark = true, reducedMotion = fal
       M.water.normalMap.offset.y += dt * 0.007;
     }
     applyCamera();
-    renderer.render(scene, camera);
+    render();
   }
   function start() {
     if (raf) return;
