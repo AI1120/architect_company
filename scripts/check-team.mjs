@@ -28,7 +28,7 @@ function finish(summary) {
   const samplesLeft = samples > 0;
   console.log(errors.length
     ? `\n${errors.length} error(s): fix these before publishing.`
-    : `\nNo errors${warnings.length ? `, ${warnings.length} warning(s)` : ''}. ${samplesLeft ? `The page works, but ${samples} sample (made-up) people are still listed: replace them before the site goes live.` : 'The team section is ready.'}`);
+    : `\nNo errors${warnings.length ? `, ${warnings.length} warning(s)` : ''}. ${samplesLeft ? `${samples} sample profile(s) excluded from the page.` : 'The team section is ready.'}`);
   process.exit(errors.length ? 1 : 0);
 }
 
@@ -109,15 +109,16 @@ members.forEach((m, i) => {
   }
   if ('hidden' in m && typeof m.hidden !== 'boolean') err(label, '"hidden" must be true or false, without quotes');
   if (m.hidden === true) return;
-  shown++;
   if (m._sample) {
     samples++;
-    warn(label, 'sample person (made up): replace with a real person or delete before the site goes live');
+    warn(label, 'sample profile hidden from the site');
+  } else {
+    shown++;
   }
   if (m._samplePhoto) warn(label, `photo is a sample illustration: save a real photo over ${str(m.photo) || 'the photo file'}, then delete "_samplePhoto"`);
 
   const name = str(m.name);
-  if (name) {
+  if (name && !m._sample) {
     named++;
     if (names.has(name.toLowerCase())) warn(label, `same name as #${names.get(name.toLowerCase())}`);
     names.set(name.toLowerCase(), i + 1);
@@ -159,7 +160,10 @@ members.forEach((m, i) => {
   const base = path.basename(file);
   if (!fs.existsSync(dir) || !fs.readdirSync(dir).includes(base)) {
     const near = fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => f.toLowerCase() === base.toLowerCase()) : '';
-    err(label, near ? `photo name differs in upper/lower case: file is "${near}", JSON says "${base}"` : `photo not found: ${photo}`);
+    // Unpublished samples never request their images. Still flag the path for editors.
+    const report = m._sample || m._samplePhoto ? warn : err;
+    report(label, near ? `photo name differs in upper/lower case: file is "${near}", JSON says "${base}"` : `photo not found: ${photo}`);
+    if (near) usedPhotos.add(path.resolve(dir, near));
     return;
   }
   usedPhotos.add(path.resolve(file));
@@ -182,4 +186,4 @@ if (fs.existsSync(photoDir)) {
   }
 }
 
-finish(`Team: ${shown} shown (${named} named, ${shown - named} open${samples ? `, ${samples} sample` : ''})${members.length > shown ? `, ${members.length - shown} hidden` : ''}.`);
+finish(`Team: ${shown} shown (${named} named, ${shown - named} open)${members.length > shown ? `, ${members.length - shown} hidden` : ''}.`);

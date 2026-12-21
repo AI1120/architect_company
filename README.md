@@ -1,6 +1,6 @@
 # OPJR Architect, LLC website
 
-Marketing site for OPJR Architect, LLC, a Miami, Florida architecture firm led by Orlando Perez Jr. It covers architecture, structural design and MEP for homes, offices and commercial buildings, coordinated in one model. It is built around real-time 3D (three.js).
+Marketing site for OPJR Architect, LLC, a Miami, Florida architecture firm led by Orlando Perez Jr. It covers architecture, structural design and MEP for homes, offices and commercial buildings, coordinated in one model. The homepage includes a Three.js studio. A separate portfolio and style guide link directly to project inquiries.
 
 ## Firm facts used on the site
 
@@ -14,29 +14,28 @@ These come from public Florida records, checked December 2026:
 | Architect license | First licensed in 1992 | Florida DBPR license lookup |
 | Main address on license | Miami, FL 33186 (Miami-Dade County) | Florida DBPR |
 
-The site shows the city and ZIP code only, not the street address. The studio links use contact@opjrarchitectllc.com and +1 (904) 965-3343. Update them together in `index.html`, `data/team.json` and `js/main.js`.
+The site shows the city and ZIP code only, not the street address. The studio email is contact@opjrarchitectllc.com. Mark takes phone inquiries at +1 (904) 965-3343. Update them together in the three HTML files, `data/team.json` and `js/main.js`.
 
 ## Recent work (real projects)
 
-The Recent work section (`#work`, sheet A-103) lists projects from public permit records, checked December 2026:
+The Permitted work section (`portfolio.html#work`) lists projects from public permit records, checked December 2026:
 
 - **Miami-Dade County** open data, "Building Permits Issued By Miami-Dade County - 2 Previous Years to Present" (ArcGIS table `miamidade_permit_data`, field `ArchitectName`). It covers unincorporated Miami-Dade only, not cities such as Miami, Coral Gables or Hialeah, which keep their own records. Rows listing `OPJR ARCHITECT LLC` (5 projects) and `ORLANDO PEREZ JR` (4 projects; a small warehouse alteration was left out) are shown.
 - **Monroe County** permit 05301887: the Revision A site plan for an elevated home in Key Largo was "prepared by Orlando Perez, Jr." (06/25/12), with a certificate of occupancy issued 08/20/2013.
 
-The page leaves out owner names, street addresses and permit values. Six more Miami-Dade permits list the architect as plain `ORLANDO PEREZ`, without "Jr". They are not on the site because they could belong to a different person. Confirm them, and add them in `index.html` if they are the firm's.
+The page leaves out owner names, street addresses and permit values. Six more Miami-Dade permits list the architect as plain `ORLANDO PEREZ`, without "Jr". They are not on the site because they could belong to a different person. Confirm them, and add them to `RECENT` in `js/data.js` if they are the firm's.
 
-## What is illustrative
+## Design studies and project records
 
-- The 3D hero tower and homes, the two Building design examples, and the eight entries in Project types are representative models. They are not specific client projects, and the page says so.
-- The phase durations in the Process section are typical ranges.
+- The 20 design studies use AI-generated concept renderings. Their site descriptions, areas, programs and design notes are illustrative. Keep them separate from the documented projects in `RECENT`.
+- The first three entries in `js/designs.js` supply the homepage slideshow. Each study has a stable `id` for its portfolio link and a matching WebP file in `images/design/`. The 15 entries with a `style` also supply the style guide.
+- The interactive buildings and construction sequence are examples. A concept can link to a related 3D example with `model`, the zero-based index of that example in `PROJECTS`.
+- The inquiry form includes a chosen design or style. With `FORM_ENDPOINT` empty, it prepares a draft locally. Visitors can copy the brief or send it using their email app. For direct submissions, set an HTTPS endpoint that accepts a JSON POST and returns a successful HTTP status when it accepts a request.
 
-To show real work, replace the entries in `js/data.js` with your own projects. Keep eight entries, or change the matching scene file in `js/scenes/`.
+## Before publishing
 
-## Still to add
-
-- **Form delivery:** set `FORM_ENDPOINT` in `js/main.js` (Formspree, a serverless function or a CRM webhook). Until it is set, the form validates but sends nothing.
 - **Recent work photos:** none could be found online. The county appraiser sites block automated access, and the firm's Facebook and Instagram need a login. Each card works without a photo. To add one, save a photo of that building, about 1200 px wide, as `images/work/<id>.jpg`. Then set `photo` and `photoCredit` on the matching entry in `RECENT` in `js/data.js`. Use only the firm's own photos, with the owner's permission, or the county appraiser's photo of that parcel.
-- The About section reads the team cards from `data/team.json`. Joshua and Anthony are marked as sample entries. Review all names and photos before publication. Run `npm run team:check` to list placeholders.
+- The About section reads the team cards from `data/team.json`. Sample entries are hidden and sample portraits use initials. Review all names and photos before publication. Run `npm run team:check` to list placeholders.
 
 - **Project history:** client references, work from before 2020, and the principal's background.
 
@@ -59,26 +58,32 @@ The day and dusk skies use [Kloofendal 48d Partly Cloudy](https://polyhaven.com/
 
 Both model viewers use the sky for reflections and lighting. WebGL 2 devices supporting multisampled half-float targets add screen-space contact shadows and water reflections. Other WebGL devices use the direct renderer. The **Labels** button shows model callouts. Orbit, zoom, theme, layers and floor separation remain interactive.
 
-## What's on the page
+## Pages and links
 
-| Section | Sheet | Notes |
-| --- | --- | --- |
-| Hero | G-001 | An illustrative 14-story office and four family homes on a waterfront, built on load in four stages: foundations and core, structural steel with a tower crane, MEP rough-in, curtain wall and fit-out. Follows the Day/Night theme. The split compares the complete design model with construction progress. Blueprint labels are in feet and inches. |
-| At a glance | | Years licensed (computed from 1992), three disciplines, year founded, number of project types. |
-| Services | G-002 | Architecture, structural design and MEP, each split into homes and offices/commercial, plus permits, zoning, hurricane and flood work, existing buildings, 3D coordination and construction administration. Written for the Florida Building Code and the High-Velocity Hurricane Zone. |
-| Building design | A-101 | Coordinated 3D model of an example home and office, each on a full-scale South Florida lot with the same sky and lighting as Project types. Switch the architectural, structural and MEP layers on and off, or explode the floors. Specs are in US units. |
-| Project types | A-102 | Eight illustrative building types, each a full-scale 3D model on its own South Florida site with landscaping, cars and water. Light theme shows midday, dark theme shows dusk with lit windows. Drag to orbit, ctrl+wheel or the buttons to zoom. |
-| Recent work | A-103 | Real projects from Miami-Dade and Monroe County permit records: type, area, size, finishes and status. No owner names or addresses. |
-| Load Lab | S-201 | Floor-beam calculator in US units (ft, kips, in, kip-ft) with LVL, glulam, steel and concrete sections: reactions, Mu against φMn, deflection, L/360 check, section suggestion. |
-| Process | G-003 | Brief, schematic design, design development, permit drawings, construction and handover. |
-| About, Contact | G-004, G-005 | Firm and principal, credentials, team cards, inquiry form, clickable email address and phone number. |
+| Location | Contents |
+| --- | --- |
+| `index.html` | Featured concepts, services, typical drawing sets, six design phases, interactive studio, team, FAQ and contact form |
+| `portfolio.html` | Filterable gallery, individual concept pages such as `?design=bay-house`, and permit records at `#work` |
+| `styles.html` | 15 residential styles, materials, questions to ask and a comparison table |
+| `index.html#buildings` | Interactive home and office with architectural, structural and MEP layers |
+| `index.html#projects` | Eight rotatable buildings with a thumbnail selector, visible on the homepage. Use `index.html?model=4#projects` to open the townhomes directly. |
+| `index.html#construction` | Waterfront development sequence with a draggable design comparison |
+| `index.html#load-lab` | Educational beam calculator with adjustable loads and spans |
 
 ## Files
 
 ```
-index.html          page content and copy
+index.html          homepage and 3D studio
+portfolio.html      design studies and permitted work
+styles.html         residential style guide
+js/site.js          shared navigation and day/night theme
+js/designs.js       concept descriptions, style details and card markup
+js/collection.js    portfolio filters, detail pages, work records and style comparison
+images/design/      concept renderings and model illustration
+fonts/              Cormorant Garamond subsets and SIL Open Font License
+css/studio.css      shared typography, layout, page components and responsive rules
 css/styles.css      design tokens (night and day themes) and layout
-js/main.js          theme, navigation, project list, form; FORM_ENDPOINT lives here
+js/main.js          homepage, 3D controls and inquiry form including FORM_ENDPOINT
 js/hero.js          hero scene: office tower and homes, construction sequence
 js/explorer.js      Project types viewer: renderer, sky, sun and shadows, day/dusk looks, camera
 js/scene-kit.js     shared materials, procedural textures and site parts (walls, windows,
@@ -109,17 +114,17 @@ server.js           local preview server
 
 ## Customising
 
-- **Company name and copy:** `index.html`. The logo is the inline SVG in `.brand__mark` (a gable frame, a structural grid and a yellow ground line), repeated in the favicon data URI in `<head>`.
-- **Colours and fonts:** the `:root` tokens at the top of `css/styles.css`. Night is the default theme; the light "concrete" theme follows below it.
+- Edit the shared navigation and footer in all three HTML files. The logo and compact mark come from `images/opjr-logo.svg`, with `images/opjr-favicon.svg` as the tab icon.
+- Use `css/studio.css` to customize colors, fonts and responsive layouts. The theme defaults to the visitor's system preference and remembers their choice.
 - **Project types:** the text is in `PROJECTS` in `js/data.js`. The 3D model for entry *n* comes from the *n*th scene in `BUILDERS` in `js/explorer.js`, one file per scene in `js/scenes/`. Each scene builds its building with the `Kit` helpers from `js/scene-kit.js` in real metres, and returns its default camera view. Lighting for each theme is in `LOOKS` in `js/sky.js`.
 - **Recent work:** the `RECENT` list in `js/data.js`, newest first. Add `photo` and `photoCredit` to show a photo on a card.
-- **Hero buildings:** `buildTower()` and `buildHome()` in `js/hero.js`. Each element is tagged with a floor and a discipline, and the `schedule()` function sets when it appears during the build.
+- **Construction sequence:** `buildTower()` and `buildHome()` in `js/hero.js`. Each element is tagged with a floor and a discipline, and the `schedule()` function sets when it appears during the build.
 - **Load Lab sections:** the `SECTIONS` table in `js/beam-lab.js` (E in ksi, I in in⁴, φMn in kip-ft).
 - **Building examples:** the text and specs in the Building design panel come from `BUILDINGS` in `js/data.js`. The 3D models are `js/bim/home.js` and `js/bim/office.js`. Each element is tagged with a floor (for Explode floors) and a discipline (architectural, structural, MEP, or site). The lot around each building uses the same landscape kit as Project types (`js/scene-kit.js`). Materials are in `createBimMaterials()` in `js/bim-viewer.js`.
 
 ## Updating the team
 
-The team cards on the About section are built from `data/team.json`, with photos in `images/team/`. You don't edit the HTML. The page shows 2 to 10 people, in the order they are listed, and picks a column layout that gives even rows for that number.
+The team cards on the About section are built from `data/team.json`, with photos in `images/team/`. You don't edit the HTML. Published cards follow the order in the file.
 
 **Add a person**
 
@@ -139,7 +144,7 @@ The team cards on the About section are built from `data/team.json`, with photos
 | `initials` | no | Overrides the automatic initials (first and last name; "Jr." and middle initials are skipped). |
 | `hidden` | no | `true` keeps the entry in the file but off the page. |
 | `_anything` | no | Any field starting with `_` is a private note (the file uses `_source` for where a fact came from). It is never shown. |
-| `_sample`, `_samplePhoto` | no | Mark a made-up sample person, or a real person whose photo is still a sample illustration. They show normally on the page; `npm run team:check` warns about each one until you remove the marker. |
+| `_sample`, `_samplePhoto` | no | The page omits people with `_sample` and shows initials for portraits with `_samplePhoto`. Run `npm run team:check` to list the markers. |
 
 Example:
 

@@ -1449,7 +1449,8 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     ptr.ty = (e.clientY / window.innerHeight) * 2 - 1;
   }, { passive: true });
   const onScroll = () => {
-    scrollP = clamp(window.scrollY / Math.max(container.offsetHeight, 1), 0, 1);
+    const rect = container.getBoundingClientRect();
+    scrollP = reducedMotion ? 0 : clamp(-rect.top / Math.max(rect.height, 1), 0, 1);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -1476,8 +1477,7 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = camera.aspect < 1 ? 50 : 38;
-    if (camera.aspect > 1.15) camera.setViewOffset(w, h, -w * 0.22, -h * 0.05, w, h);
-    else camera.setViewOffset(w, h, 0, -h * 0.2, w, h);
+    onScroll();
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(container);

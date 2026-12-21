@@ -1,5 +1,5 @@
 {
-  "_help": "The About section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. Underscore keys are notes and do not hide cards. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
+  "_help": "The About section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. The site hides profiles marked _sample and uses initials for portraits marked _samplePhoto. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
   "members": [
     {
       "name": "Orlando Perez",
@@ -26,7 +26,7 @@
         "Permit coordination"
       ],
       "email": "markacabreraa97@gmail.com",
-      "phone": "",
+      "phone": "+1 (904) 965-3343",
       "linkedin": "",
       "_samplePhoto": "Replace the sample image at images/team/mark.png with an approved headshot.",
       "_source": "Confirm the manager listing in Florida Division of Corporations document L21000006450 at search.sunbiz.org. Verify the engineering role separately."
@@ -35,7 +35,7 @@
       "name": "Christopher",
       "role": "Structural Engineer",
       "responsibility": "Calculates structural loads, designs framing, and details connections to fit the architectural plans.",
-      "photo": "images/team/christopher.png",
+      "photo": "images/team/Christopher.png",
       "details": [
         "Wood, masonry, and steel structures",
         "Wind loads and flood-resistant design"

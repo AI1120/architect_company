@@ -1,113 +1,76 @@
-import { PROJECTS, BUILDINGS, RECENT } from './data.js';
-import { createHero } from './hero.js';
-import { createExplorer } from './explorer.js';
+import { $, esc, isDark, reducedMotion, themeListeners } from './site.js';
+import { designs, imageURL, designURL, card, diagonal } from './designs.js';
+import { PROJECTS, BUILDINGS } from './data.js';
 import { createBeamLab } from './beam-lab.js';
-import { createBuildingViewer } from './bim-viewer.js';
 import { loadTeam } from './team.js';
 
-// Point this at your form backend (Formspree, a serverless function, your CRM webhook) to deliver inquiries.
-// Without a backend, show the studio links and tell the visitor the request was not sent.
+// Optional HTTPS form service. Without one, visitors review and send their own email.
 const FORM_ENDPOINT = '';
+const query = new URLSearchParams(location.search);
 
-const root = document.documentElement;
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
-const $ = (id) => document.getElementById(id);
-
-function isDark() {
-  const t = root.getAttribute('data-theme');
-  if (t === 'dark') return true;
-  if (t === 'light') return false;
-  return darkQuery.matches;
+const featured = designs.slice(0, 3);
+$('highlights').innerHTML = ['cypress', 'office-cover', 'lobby'].map(id => designs.find(d => d.id === id)).filter(Boolean).map(card).join('');
+let slide = 0;
+function showSlide(step) {
+  slide = (slide + step + featured.length) % featured.length;
+  const design = featured[slide];
+  $('cover-photo').src = imageURL(design.id);
+  $('cover-photo').alt = design.alt;
+  $('cover-link').href = designURL(design);
+  $('cover-link').innerHTML = design.title + diagonal;
+  $('cover-id').textContent = '0' + (slide + 1) + ' / 03   ·   Concept';
 }
+document.querySelector('.slides .previous').addEventListener('click', () => showSlide(-1));
+document.querySelector('.slides .next').addEventListener('click', () => showSlide(1));
 
-// ---------- Theme ----------
-const themeListeners = new Set();
-const toggle = $('theme-toggle');
-const themeMeta = document.querySelector('meta[name="theme-color"]');
-let lastDark = null;
-function notifyTheme() {
-  const d = isDark();
-  if (d === lastDark) return;
-  lastDark = d;
-  toggle.setAttribute('aria-checked', String(d));
-  if (themeMeta) themeMeta.setAttribute('content', d ? '#0B0E13' : '#ECEDEA');
-  themeListeners.forEach((fn) => fn(d));
-}
-toggle.addEventListener('click', () => {
-  const next = isDark() ? 'light' : 'dark';
-  root.setAttribute('data-theme', next);
+// The studio tools share a panel. The eight-model gallery stays visible independently.
+let assemblyStarted = false;
+async function startAssembly() {
+  if (assemblyStarted) return;
+  assemblyStarted = true;
+  const heroEl = $('assembly');
+  const hud = $('hud-status');
+  let hero = null;
   try {
-    localStorage.setItem('opjr-theme', next);
-  } catch (e) {
-    /* storage unavailable: the choice lasts for this visit only */
-  }
-});
-new MutationObserver(notifyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-darkQuery.addEventListener('change', notifyTheme);
-notifyTheme();
-
-// ---------- Navigation ----------
-const nav = $('nav');
-const menuBtn = $('nav-menu');
-const mobileNav = $('mobile-nav');
-function syncNav() {
-  nav.classList.toggle('is-solid', window.scrollY > 24 || !mobileNav.hidden);
-}
-function setMenu(open) {
-  mobileNav.hidden = !open;
-  menuBtn.setAttribute('aria-expanded', String(open));
-  syncNav();
-}
-menuBtn.addEventListener('click', () => setMenu(mobileNav.hidden));
-mobileNav.addEventListener('click', (e) => {
-  if (e.target.closest('a')) setMenu(false);
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !mobileNav.hidden) {
-    setMenu(false);
-    menuBtn.focus();
-  }
-});
-window.addEventListener('scroll', syncNav, { passive: true });
-syncNav();
-
-const navLinks = [...document.querySelectorAll('.nav__links a')];
-const sectionObserver = new IntersectionObserver((entries) => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    const id = entry.target.id;
-    navLinks.forEach((a) => {
-      if (a.getAttribute('href') === `#${id}`) a.setAttribute('aria-current', 'true');
-      else a.removeAttribute('aria-current');
+    const { createHero } = await import('./hero.js');
+    hero = createHero({
+      canvas: $('hero-canvas'), container: heroEl, splitEl: $('hero-split'), knob: $('split-knob'),
+      viewButtons: [...document.querySelectorAll('#construction .viewmode button')],
+      onStatus: (text) => { hud.textContent = text; },
+      night: isDark(), reducedMotion,
     });
+  } catch (err) {
+    console.warn('Construction view unavailable.', err);
   }
-}, { rootMargin: '-45% 0px -50% 0px' });
-navLinks.forEach((a) => {
-  const s = document.querySelector(a.getAttribute('href'));
-  if (s) sectionObserver.observe(s);
-});
-
-// ---------- Hero ----------
-const heroEl = $('top');
-const hud = $('hud-status');
-let hero = null;
-try {
-  hero = createHero({
-    canvas: $('hero-canvas'),
-    container: heroEl,
-    splitEl: $('hero-split'),
-    knob: $('split-knob'),
-    viewButtons: [...heroEl.querySelectorAll('.viewmode button')],
-    onStatus: (text) => { hud.textContent = text; },
-    night: isDark(),
-    reducedMotion,
-  });
-} catch (err) {
-  console.error(err);
+  if (hero) themeListeners.add((d) => hero.setNight(d));
+  else {
+    heroEl.classList.add('no-webgl');
+    showStill(heroEl, 'office', 'Office building');
+    themeListeners.add(() => showStill(heroEl, 'office', 'Office building'));
+    $('construction-title').textContent = 'Office building study';
+    document.querySelector('#construction .section__lede').textContent =
+      'The construction sequence requires WebGL. This still shows the coordinated office model.';
+  }
 }
-if (hero) themeListeners.add((d) => hero.setNight(d));
-else heroEl.classList.add('no-webgl');
+const tools = [...document.querySelectorAll('.tool')];
+const toolNav = [...document.querySelectorAll('.model-links a')].filter(link => link.hash !== '#projects');
+function switchTool(hash, scroll) {
+  if (!tools.some(panel => '#' + panel.id === hash)) return;
+  tools.forEach(panel => { panel.hidden = '#' + panel.id !== hash; });
+  toolNav.forEach(link => link.setAttribute('aria-current', String(link.hash === hash)));
+  if (hash === '#construction') startAssembly();
+  if (hash === '#load-lab') lab.redraw();
+  if (scroll) $('models').scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+document.addEventListener('click', e => {
+  const link = e.target.closest('a[href^="#"]');
+  if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  if (!tools.some(panel => '#' + panel.id === link.hash)) return;
+  e.preventDefault();
+  if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+  switchTool(link.hash, true);
+});
+window.addEventListener('hashchange', () => switchTool(location.hash, true));
 
 // ---------- Count-up figures ----------
 // Years licensed is computed from the licensure year, so it stays right as years pass.
@@ -153,18 +116,30 @@ const stage = $('explorer-stage');
 let current = 0;
 let explorer = null;
 const pad2 = (n) => String(n).padStart(2, '0');
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const compactNames = ['Office', 'Houses', 'Campus', 'Mixed-use', 'Townhomes', 'Low-rise', 'Residence', 'Renovation'];
 const listButtons = PROJECTS.map((p, i) => {
   const li = document.createElement('li');
-  li.innerHTML = `<button class="pj" type="button" aria-pressed="false">
+  li.innerHTML = `<button class="pj" type="button" aria-pressed="false" aria-label="${pad2(i + 1)} · ${esc(p.name)}" aria-controls="explorer-stage project-detail">
+    <img class="pj__preview" loading="lazy" src="images/models/project-${i + 1}-day.webp" width="120" height="75" alt="">
+    <span class="pj__short">${compactNames[i]}</span>
     <span class="pj__n">${pad2(i + 1)}</span>
     <span class="pj__sector">${esc(p.sector)}</span>
     <span class="pj__name">${esc(p.name)}</span>
     <span class="pj__meta">${esc(p.meta)}</span>
   </button>`;
   const btn = li.querySelector('button');
-  btn.addEventListener('click', () => choose(i, true));
+  btn.addEventListener('click', () => {
+    choose(i, true);
+    const url = new URL(location.href);
+    url.searchParams.set('model', String(i));
+    url.hash = 'projects';
+    history.replaceState(null, '', url);
+    const bounds = stage.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.top > innerHeight * .62) {
+      stage.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'instant' : 'smooth' });
+    }
+  });
   list.appendChild(li);
   return btn;
 });
@@ -191,6 +166,7 @@ detail.addEventListener('click', (e) => {
 function choose(i, fly) {
   current = i;
   listButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+  $('explorer-canvas').setAttribute('aria-label', 'Interactive 3D model · ' + PROJECTS[i].name);
   renderDetail(PROJECTS[i]);
   if (explorer) explorer.select(i, fly);
   else if (stage.classList.contains('no-webgl')) projectStill();
@@ -198,12 +174,14 @@ function choose(i, fly) {
 function projectStill() {
   showStill(stage, `project-${current + 1}`, PROJECTS[current].name);
 }
-choose(0, false);
+const requested = Number(query.get('model'));
+choose(Number.isInteger(requested) && PROJECTS[requested] ? requested : 0, false);
 
-const explorerObserver = new IntersectionObserver((entries) => {
+const explorerObserver = new IntersectionObserver(async (entries) => {
   if (!entries.some((e) => e.isIntersecting)) return;
   explorerObserver.disconnect();
   try {
+    const { createExplorer } = await import('./explorer.js');
     explorer = createExplorer({
       canvas: $('explorer-canvas'),
       stage,
@@ -293,10 +271,11 @@ $('bim-zoom-in').addEventListener('click', () => bim && bim.zoom(0.8));
 $('bim-zoom-out').addEventListener('click', () => bim && bim.zoom(1.25));
 renderBuildingInfo();
 
-const bimObserver = new IntersectionObserver((entries) => {
+const bimObserver = new IntersectionObserver(async (entries) => {
   if (!entries.some((e) => e.isIntersecting)) return;
   bimObserver.disconnect();
   try {
+    const { createBuildingViewer } = await import('./bim-viewer.js');
     bim = createBuildingViewer({ canvas: $('bim-canvas'), stage: bimStage, labelsEl: $('bim-labels'), dark: isDark(), reducedMotion });
   } catch (err) {
     console.error(err);
@@ -317,30 +296,6 @@ const bimObserver = new IntersectionObserver((entries) => {
 }, { rootMargin: '400px 0px' });
 bimObserver.observe(bimStage);
 
-// ---------- Recent work ----------
-const workGrid = $('work-grid');
-if (workGrid) {
-  workGrid.innerHTML = RECENT.map((p) => {
-    const size = `${p.size.toLocaleString('en-US')} sq ft${p.sizeNote ? ` ${p.sizeNote}` : ''}`;
-    // Real photos only. A project without one gets no figure at all.
-    const fig = p.photo
-      ? `<figure class="work__fig">
-        <img src="${esc(p.photo)}" alt="${esc(p.alt || p.name)}" loading="lazy" decoding="async">
-        ${p.photoCredit ? `<figcaption class="work__credit">${esc(p.photoCredit)}</figcaption>` : ''}
-      </figure>`
-      : '';
-    return `<li class="work${p.wide ? ' work--wide' : ''}${p.photo ? '' : ' work--nophoto'}">
-      ${fig}
-      <div class="work__body">
-        <p class="work__top"><span class="work__year">Permit ${esc(p.year)}</span><span class="pill ${p.done ? 'pill--ok' : 'pill--live'}">${esc(p.status)}</span></p>
-        <h3 class="work__name">${esc(p.name)}</h3>
-        <p class="work__meta">${esc(p.meta)}</p>
-        <p class="work__foot"><span class="work__size">${esc(size)}</span><span class="work__by">${esc(p.by)}</span></p>
-      </div>
-    </li>`;
-  }).join('');
-}
-
 // ---------- Team (data/team.json) ----------
 const teamGrid = $('team-grid');
 if (teamGrid) loadTeam(teamGrid);
@@ -352,6 +307,82 @@ themeListeners.add(() => lab.redraw());
 // ---------- Inquiry form ----------
 const form = $('inquiry');
 const formStatus = $('form-status');
+
+switchTool(location.hash, false);
+if (tools.some(panel => '#' + panel.id === location.hash)) {
+  window.addEventListener('load', () => switchTool(location.hash, true), { once: true });
+}
+
+const prompts = {
+  home: 'Helpful details include lot size, room count, a survey and your preferred style.',
+  addition: 'Describe what will change and what should stay. Photos and a measured sketch are helpful.',
+  multifamily: 'Include unit count, typical unit size, parking needs and any site plan.',
+  office: 'Include the intended use, approximate area, number of floors and site information.',
+  buildout: 'Share the current use, proposed use and landlord requirements, if available.',
+  other: 'Tell us what decision or drawing you need and whether you have review comments.',
+};
+const type = $('f-type');
+function typeHelp() { $('type-help').textContent = prompts[type.value] || ''; }
+type.addEventListener('change', typeHelp);
+const study = designs.find(d => d.id === query.get('reference') || (d.style && d.id === query.get('style')));
+let reference = '';
+if (study) {
+  const style = query.get('style') === study.id;
+  reference = style ? study.style + ' style' : study.title + ' concept';
+  type.value = study.type;
+  $('reference').hidden = false;
+  $('reference').innerHTML = `<span>Design reference · ${reference}</span><button type="button">Remove</button>`;
+  $('reference').querySelector('button').addEventListener('click', () => {
+    reference = '';
+    $('reference').hidden = true;
+    formStatus.hidden = true;
+    const url = new URL(location.href);
+    for (const name of ['style','reference']) url.searchParams.delete(name);
+    history.replaceState(null, '', url);
+    type.focus();
+  });
+}
+typeHelp();
+if (FORM_ENDPOINT) {
+  $('delivery-note').hidden = true;
+  $('submit-label').textContent = 'Send request';
+}
+form.addEventListener('input', () => { formStatus.hidden = true; });
+
+function prepareDraft(data) {
+  const destination = $('contact-email').textContent.trim();
+  const subject = 'Project inquiry — ' + type.selectedOptions[0].text;
+  const body = [
+    'Hello OPJR Architect,', '',
+    data.message.trim(), '',
+    'Project type: ' + type.selectedOptions[0].text,
+    'Phase: ' + form.querySelector('input[name=phase]:checked + span').textContent,
+    reference && 'Design reference: ' + reference,
+    data.organization && 'Company: ' + data.organization,
+    'Name: ' + data.name, 'Email: ' + data.email, data.phone && 'Phone: ' + data.phone
+  ].filter((line,i) => line || i === 1 || i === 3).join('\r\n');
+  const link = 'mailto:' + destination + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  formStatus.innerHTML = `<strong>Your project brief is ready</strong>
+    <p>Open your email app to send it, or copy the brief and email it to ${esc(destination)}. Nothing has been sent yet.</p>
+    <textarea aria-label="Project brief" readonly rows="6"></textarea>
+    <div class="actions"><a class="btn btn--accent">Open email app</a><button type="button" class="btn btn--small">Copy brief</button></div>`;
+  const preview = formStatus.querySelector('textarea');
+  preview.value = body;
+  formStatus.querySelector('a').href = link;
+  const copy = formStatus.querySelector('button');
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(body);
+      copy.textContent = 'Copied';
+    } catch {
+      preview.focus();
+      preview.select();
+      copy.textContent = 'Selected for copying';
+    }
+  });
+  formStatus.scrollIntoView({ block:'nearest' });
+}
+
 const checks = [
   ['f-name', (v) => v.trim().length > 1, 'Enter your name.'],
   ['f-email', (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), 'Enter an email address, like name@example.com.'],
@@ -363,7 +394,7 @@ function validate(id, ok, text) {
   const good = ok(input.value);
   input.closest('.field').classList.toggle('is-invalid', !good);
   input.setAttribute('aria-invalid', String(!good));
-  input.setAttribute('aria-describedby', `${id}-err`);
+  input.setAttribute('aria-describedby', `${id}-err` + (id === 'f-type' ? ' type-help' : ''));
   $(`${id}-err`).textContent = good ? '' : text;
   return good;
 }
@@ -386,10 +417,10 @@ form.addEventListener('submit', async (e) => {
   const ref = `OPJR-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
   formStatus.hidden = false;
   if (!FORM_ENDPOINT) {
-    formStatus.innerHTML = `<strong>Request ready, reference ${ref}</strong>
-      <p>This form is not connected yet. Your request has not been sent. Email <a href="mailto:contact@opjrarchitectllc.com">contact@opjrarchitectllc.com</a> or call <a href="tel:+19049653343">+1 (904) 965-3343</a>.</p>`;
+    prepareDraft(data);
     return;
   }
+  if (reference) data.reference = reference;
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
@@ -400,11 +431,14 @@ form.addEventListener('submit', async (e) => {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     formStatus.innerHTML = `<strong>Request received, reference ${ref}</strong>
-      <p>Orlando Perez Jr. will reply to ${esc(data.email)} as soon as possible.</p>`;
+      <p>The studio will reply to ${esc(data.email)} as soon as possible.</p>`;
     form.reset();
+    $('reference').hidden = true;
+    reference = '';
+    typeHelp();
   } catch (err) {
     formStatus.innerHTML = `<strong>Your request did not go through</strong>
-      <p>Try again, email <a href="mailto:contact@opjrarchitectllc.com">contact@opjrarchitectllc.com</a> or call <a href="tel:+19049653343">+1 (904) 965-3343</a>.</p>`;
+      <p>Try again, email <a href="mailto:contact@opjrarchitectllc.com">contact@opjrarchitectllc.com</a> or call Mark at <a href="tel:+19049653343">+1 (904) 965-3343</a>.</p>`;
   } finally {
     submit.disabled = false;
   }
@@ -435,5 +469,3 @@ document.querySelectorAll('[data-copy]').forEach((btn) => {
     }
   });
 });
-
-$('year').textContent = String(new Date().getFullYear());

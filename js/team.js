@@ -41,7 +41,8 @@ function card(m) {
   const role = text(m.role);
   const duty = text(m.responsibility);
   const details = (Array.isArray(m.details) ? m.details : []).map(text).filter(Boolean);
-  const photo = safeUrl(m.photo);
+  // Use initials until a portrait has been approved.
+  const photo = m._samplePhoto ? '' : safeUrl(m.photo);
   const label = text(m.initials) || (open ? 'Open' : initialsOf(name));
   const pos = text(m.photoPosition).replace(/[^\w\s%.-]/g, '');
 
@@ -77,7 +78,7 @@ export async function loadTeam(grid) {
     const res = await fetch(TEAM_URL, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const members = (Array.isArray(data) ? data : data.members || []).filter((m) => m && typeof m === 'object' && !m.hidden);
+    const members = (Array.isArray(data) ? data : data.members || []).filter((m) => m && typeof m === 'object' && !m.hidden && !m._sample);
     if (!members.length) throw new Error('no members listed');
 
     grid.dataset.cols = String(COLS[members.length] || 4);

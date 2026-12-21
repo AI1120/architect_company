@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>House styles | OPJR Architect</title>
+<meta name="description" content="Compare 15 architectural styles for Florida homes, from tropical modern to Art Deco. Choose a reference for your project inquiry.">
+<meta name="theme-color" content="#0B0E13">
+<meta property="og:type" content="website">
+<meta property="og:title" content="House styles | OPJR Architect">
+<meta property="og:description" content="Compare 15 architectural styles for Florida homes, from tropical modern to Art Deco. Choose a reference for your project inquiry.">
+<link rel="icon" type="image/svg+xml" sizes="any" href="images/opjr-favicon.svg">
+<link rel="preload" href="fonts/CormorantGaramond_400Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/studio.css">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('opjr-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  "name": "OPJR Architect, LLC",
+  "description": "Architecture, structural and MEP design for homes, offices and commercial buildings in Miami and across Florida.",
+  "foundingDate": "2020",
+  "founder": { "@type": "Person", "name": "Orlando Perez Jr.", "jobTitle": "Architect" },
+  "email": "contact@opjrarchitectllc.com",
+  "contactPoint": { "@type": "ContactPoint", "name": "Mark", "contactType": "Project inquiries", "telephone": "+1-904-965-3343" },
+  "areaServed": "Florida",
+  "address": { "@type": "PostalAddress", "addressLocality": "Miami", "addressRegion": "FL", "postalCode": "33186", "addressCountry": "US" }
+}
+</script>
+</head>
+<body class="page-styles">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="nav">
+  <div class="nav__inner wrap">
+    <a class="brand" href="index.html#top" aria-label="OPJR Architect, back to top">
+      <svg class="brand__logo" viewBox="0 0 1038 312" aria-hidden="true">
+        <use href="images/opjr-logo.svg#opjr-logo"/>
+      </svg>
+      <svg class="brand__compact" viewBox="0 0 347 312" aria-hidden="true">
+        <use href="images/opjr-logo.svg#opjr-mark"/>
+      </svg>
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="portfolio.html">Portfolio</a>
+      <a href="index.html#services">Services</a>
+      <a href="styles.html" aria-current="page">Styles</a>
+      <a href="index.html#process">Process</a>
+      <a href="index.html#projects">3D models</a>
+      <a href="index.html#firm">About</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="mode" id="theme-toggle" type="button" role="switch" aria-checked="true" aria-label="Dark theme" title="Switch between day and night">
+        <span class="mode__opt mode__opt--day">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"/></svg>
+
+        </span>
+        <span class="mode__opt mode__opt--night">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z"/></svg>
+
+        </span>
+      </button>
+      <a class="btn btn--nav" href="index.html#contact">Start a project <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <button class="nav__menu" id="nav-menu" type="button" aria-expanded="false" aria-controls="mobile-nav">
+        <span class="nav__menu-bars" aria-hidden="true"></span>
+        <span class="sr-only">Menu</span>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
+      <a href="portfolio.html">Portfolio</a>
+      <a href="index.html#services">Services</a>
+      <a href="styles.html" aria-current="page">Styles</a>
+      <a href="index.html#process">Process</a>
+      <a href="index.html#projects">3D models</a>
+      <a href="index.html#firm">About</a>
+      <a href="portfolio.html#work">Permit records</a>
+      <a href="index.html#faq">Frequently asked questions</a>
+    <a class="btn btn--accent" href="index.html#contact">Start a project <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </nav>
+</header>
+<main id="main">
+  <section id="top" class="wrap page-intro">
+    <p class="kicker">Residential design guide</p>
+    <h1>House styles</h1>
+    <p>Explore 15 architectural styles through their forms, materials and layouts. Choose a favorite to include in your inquiry.</p>
+    <div class="style-picker" id="style-picker">
+      <label for="style-select">Choose a style</label>
+      <select id="style-select"></select>
+      <div class="style-step">
+        <button type="button" id="previous-style" aria-label="Previous style">←</button>
+        <span id="style-index" aria-live="polite"></span>
+        <button type="button" id="next-style" aria-label="Next style">→</button>
+      </div>
+      <a href="#compare" class="text-link">Compare all 15 ↓</a>
+    </div>
+    <div id="style-view"></div>
+  </section>
+  <section class="section" id="compare"><div class="wrap">
+    <div class="section__head"><p class="kicker">At a glance</p><h2>Compare the details</h2></div>
+    <div id="style-table"></div>
+  </div></section>
+  <section class="invite"><div class="wrap"><h2>Have a project in mind?</h2><a class="btn btn--accent" href="index.html#contact">Start a project <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <a class="brand" href="index.html#top" aria-label="OPJR Architect, home">
+          <svg class="brand__logo" viewBox="0 0 1038 312" aria-hidden="true"><use href="images/opjr-logo.svg#opjr-logo"/></svg>
+        </a>
+        <p>Architecture, structural design and building systems for homes and commercial spaces across Florida.</p>
+      </div>
+      <nav class="footer__nav" aria-label="Explore"><h2>Explore</h2>
+      <a href="portfolio.html">Portfolio</a>
+      <a href="index.html#services">Services</a>
+      <a href="styles.html" aria-current="page">Styles</a>
+      <a href="index.html#projects">3D models</a>
+      <a href="portfolio.html#work">Permit records</a>
+      </nav>
+      <nav class="footer__nav" aria-label="Studio"><h2>Studio</h2>
+      <a href="index.html#process">Process</a>
+      <a href="index.html#firm">About</a>
+      <a href="index.html#team">Team</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="index.html#contact">Contact</a>
+      </nav>
+      <div class="footer__meta"><h2>Get in touch</h2>
+        <address class="studio-links">
+          <a href="mailto:contact@opjrarchitectllc.com">contact@opjrarchitectllc.com</a>
+          <a href="tel:+19049653343">Mark · +1 (904) 965-3343</a>
+        </address>
+        <p>Miami, Florida 33186</p>
+      </div>
+    </div>
+    <div class="copyright"><p>© <span id="year">2026</span> OPJR Architect, LLC</p>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </div>
+</footer>
+<script type="module" src="js/collection.js"></script>
+</body>
+</html>
