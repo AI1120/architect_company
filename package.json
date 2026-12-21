@@ -5,6 +5,7 @@
   "description": "Website for OPJR Architect, LLC (Miami, Florida): architecture, structure and MEP, with real-time 3D (three.js).",
   "scripts": {
     "start": "node server.js",
+    "team:add": "node scripts/check-team.mjs --add",
     "team:check": "node scripts/check-team.mjs"
   },
   "license": "UNLICENSED"

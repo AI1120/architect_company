@@ -29,13 +29,15 @@ The page leaves out owner names, street addresses and permit values. Six more Mi
 
 - The 20 design studies use AI-generated concept renderings. Their site descriptions, areas, programs and design notes are illustrative. Keep them separate from the documented projects in `RECENT`.
 - The first three entries in `js/designs.js` supply the homepage slideshow. Each study has a stable `id` for its portfolio link and a matching WebP file in `images/design/`. The 15 entries with a `style` also supply the style guide.
+- The 20 portfolio concepts include 33 illustrative SVG sheets. Open `portfolio.html?design=bay-house#floor-plan` to try the level selector, clickable design notes, zoom and SVG download. The plans are unscaled illustrations and cannot be used for construction or permit applications.
+- To add or change a drawing, edit the corresponding design ID in `js/floor-plans.js`. List the sheets in display order with a title and description. Each optional `notes` entry has a short `name`, a `detail` and a point to focus on. Use fractions of the full SVG sheet, measured from its left edge (`x`) and top edge (`y`). Save the matching files in `images/plans/` as `<id>.svg`, `<id>-2.svg` and so on. Use the same 10 by 7 aspect ratio and update the title block on each drawing. The gallery link appears for designs with at least one sheet.
 - The interactive buildings and construction sequence are examples. A concept can link to a related 3D example with `model`, the zero-based index of that example in `PROJECTS`.
 - The inquiry form includes a chosen design or style. With `FORM_ENDPOINT` empty, it prepares a draft locally. Visitors can copy the brief or send it using their email app. For direct submissions, set an HTTPS endpoint that accepts a JSON POST and returns a successful HTTP status when it accepts a request.
 
 ## Before publishing
 
 - **Recent work photos:** none could be found online. The county appraiser sites block automated access, and the firm's Facebook and Instagram need a login. Each card works without a photo. To add one, save a photo of that building, about 1200 px wide, as `images/work/<id>.jpg`. Then set `photo` and `photoCredit` on the matching entry in `RECENT` in `js/data.js`. Use only the firm's own photos, with the owner's permission, or the county appraiser's photo of that parcel.
-- The Team section reads the profile cards from `data/team.json`. The page hides sample profiles and labels sample portraits. Review all names and photos before publication. Run `npm run team:check` to list placeholders.
+- The Team section reads the profile cards from `data/team.json`. The page labels sample profiles and sample portraits. Review all names and photos before publication. Run `npm run team:check` to list placeholders.
 
 - **Project history:** client references, work from before 2020, and the principal's background.
 
@@ -65,6 +67,7 @@ Both model viewers use the sky for reflections and lighting. WebGL 2 devices sup
 | `index.html` | Featured concepts, services, typical drawing sets, six design phases, interactive studio, team, FAQ and contact form |
 | `portfolio.html` | Filterable gallery, individual concept pages such as `?design=bay-house`, and permit records at `#work` |
 | `styles.html` | 15 residential styles, materials, questions to ask and a comparison table |
+| `index.html#team` | The team directory loads 2–10 visible members from `data/team.json` in file order. |
 | `index.html#buildings` | Interactive home and office with architectural, structural and MEP layers |
 | `index.html#projects` | Eight rotatable buildings with a thumbnail selector, visible on the homepage. Use `index.html?model=4#projects` to open the townhomes directly. |
 | `index.html#construction` | Waterfront development sequence with a draggable design comparison |
@@ -79,6 +82,8 @@ styles.html         residential style guide
 js/site.js          shared navigation and day/night theme
 js/designs.js       concept descriptions, style details and card markup
 js/collection.js    portfolio filters, detail pages, work records and style comparison
+js/floor-plans.js   floor plan descriptions, level selector and zoom viewer
+images/plans/       concept floor plans in SVG format
 images/design/      concept renderings and model illustration
 fonts/              Cormorant Garamond subsets and SIL Open Font License
 css/studio.css      shared typography, layout, page components and responsive rules
@@ -105,7 +110,7 @@ js/data.js          project types, example buildings and Recent work (edit to ad
 js/team.js          builds the Team section from data/team.json
 data/team.json      team members: name, role, responsibility, photo, details, contact links
 images/team/        team photos
-scripts/check-team.mjs  checks data/team.json and the photos: npm run team:check
+scripts/check-team.mjs  validates the team and supports local profile entry
 js/materials.js     procedural textures and reflection environments
 js/noise.js         shared math helpers
 js/lib/three.js     three.js version pin
@@ -124,13 +129,20 @@ server.js           local preview server
 
 ## Updating the team
 
-The Team link on every page opens `index.html#team`. Visitors can select a portrait to enlarge it and press Escape to close it. The cards are built from `data/team.json`, with photos in `images/team/`. You don't edit the HTML. Published cards follow the order in the file.
+The Team link on every page opens `index.html#team`. Edit `data/team.json` to manage **2 to 10 visible members**. The layout adapts to the screen width and the number of people. The order of the `members` array controls the display order. Sample profiles count toward the limit. Set `"hidden": true` to hide an entry and exclude it from the count.
 
-**Add a person**
+### Add a member from the terminal
 
-1. Save their photo in `images/team/`, named like `first-last.jpg` (lowercase, no spaces). Use a square photo, at least 480 x 480 px and under 300 KB. JPG, PNG, WebP and AVIF all work.
-2. Open `data/team.json` and copy one entry inside `"members": [ ... ]`, from `{` to `}`. Put a comma between entries, but not after the last one.
-3. Fill in the fields:
+1. If you have a portrait, save it in `images/team/`. A square photo at least 480 pixels wide works well. Use JPG, PNG, WebP or AVIF.
+2. From the project folder, run `npm run team:add`. Enter the name, role and responsibility. For the photo, enter just the filename, including the extension and matching its capitalization. Press Enter to skip optional fields.
+3. The command checks the whole roster before saving. If any required information is missing, a photo path is wrong or the team is already full, the original file stays unchanged.
+4. Refresh the local site to see the new member. To update a hosted site, deploy the changed `data/team.json` and any new photos.
+
+### Edit the JSON directly
+
+Add an object like the example below inside the `members` array. Separate objects with commas. When adapting a sample profile, replace its information and remove its `_sample` field. A new entry needs no special visibility flag. Do not include confidential information in this file. Browsers can download the entire JSON file, including any hidden entries.
+
+After editing, run `npm run team:check`. If the list exceeds the limit, the page displays the first 10 eligible entries in file order. The check flags lists with fewer than 2 or more than 10 visible profiles.
 
 | Field | Required | What it is |
 |---|---|---|
@@ -143,33 +155,24 @@ The Team link on every page opens `index.html#team`. Visitors can select a portr
 | `photoPosition` | no | Moves the crop if a face is cut off, e.g. `"center 20%"` (lower % shows more of the top). |
 | `initials` | no | Overrides the automatic initials (first and last name; "Jr." and middle initials are skipped). |
 | `hidden` | no | `true` keeps the entry in the file but off the page. |
-| `_anything` | no | Any field starting with `_` is a private note (the file uses `_source` for where a fact came from). It is never shown. |
-| `_sample`, `_samplePhoto` | no | The page omits people with `_sample` and labels portraits with `_samplePhoto` as sample photos in both views. Run `npm run team:check` to list the markers. |
+| `_source` | no | Optional public reference. This field is omitted from the card. |
+| `_sample`, `_samplePhoto` | no | The page shows “Sample profile” for `_sample` and “Sample photo” for `_samplePhoto`. Both flags leave the card visible. Run `npm run team:check` to list the markers. |
 
-Example:
+### Example member
 
 ```json
 {
   "name": "Jane Doe",
-  "role": "Project architect",
-  "responsibility": "Runs design development and construction documents for residential projects.",
-  "photo": "images/team/jane-doe.jpg",
-  "details": ["Florida architect"],
-  "email": "jane@example.com",
-  "phone": "",
-  "linkedin": ""
+  "role": "Project coordinator",
+  "responsibility": "Coordinates project drawings and tracks review comments."
 }
 ```
 
 Save the approved portrait in `images/team/`, set the person’s `photo` to its exact path, and remove that person’s `_samplePhoto` line. Keep the original extension when replacing a file in place.
 
-**Replace a sample person:** change the name, role, responsibility and details, save their photo over the sample file (or under a new name and update `photo`), and delete the `_sample` line.
+Move an entry within the array to reorder the cards. To hide a person, add `"hidden": true` to the entry. To remove the person from the published files, delete the entry and any images that are no longer needed.
 
-**Remove a person:** delete their entry, or set `"hidden": true`. Delete their photo from `images/team/` too.
-
-**Check before publishing:** run `npm run team:check`. It reports JSON mistakes with the line number, a missing role or responsibility, misspelled field names, team sizes outside 2 to 10, and photos that are missing, too small, too large, not square, or whose name differs in upper or lower case from the JSON (Windows ignores case, most web hosts don't). It also lists photos in `images/team/` that nobody uses.
-
-On the page, a photo that fails to load falls back to the person's initials. If `data/team.json` can't be read, the Team section shows a contact link and the console reports the error.
+Visitors can click a photo to enlarge it and press Escape to close it. On the page, a photo that fails to load falls back to the person's initials. If `data/team.json` can't be read, the Team section shows a contact link and the console reports the error.
 
 ## Accessibility and performance
 

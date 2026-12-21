@@ -1,12 +1,14 @@
 // Checks data/team.json and the photos in images/team/ before you publish: `npm run team:check`.
 // Errors (exit code 1) are things that break or hide a card; warnings are worth a look but still work.
 import fs from 'node:fs';
+import { createInterface } from 'node:readline';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // An optional argument checks another file, e.g. a draft: `node scripts/check-team.mjs draft.json`.
-const jsonPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, 'data', 'team.json');
+const adding = process.argv[2] === '--add';
+const jsonPath = !adding && process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, 'data', 'team.json');
 const photoDir = path.join(root, 'images', 'team');
 
 const KEYS = ['name', 'role', 'responsibility', 'photo', 'photoPosition', 'initials', 'details', 'email', 'phone', 'linkedin', 'hidden'];
@@ -23,12 +25,19 @@ const str = (v) => (typeof v === 'string' ? v.trim() : '');
 
 function finish(summary) {
   for (const e of errors) console.log(`  ERROR    ${e}`);
-  for (const w of warnings) console.log(`  warning  ${w}`);
-  if (summary) console.log(summary);
+  if (adding && errors.length) console.log('No changes saved.');
+  if (!adding) {
+    for (const w of warnings) console.log(`  warning  ${w}`);
+    if (summary) console.log(summary);
+  }
+  if (adding) {
+    if (warnings.length) console.log('Run npm run team:check to review photo and profile warnings.');
+    process.exit(errors.length ? 1 : 0);
+  }
   const samplesLeft = samples > 0;
   console.log(errors.length
     ? `\n${errors.length} error(s): fix these before publishing.`
-    : `\nNo errors${warnings.length ? `, ${warnings.length} warning(s)` : ''}. ${samplesLeft ? `${samples} sample profile(s) excluded from the page.` : 'The team section is ready.'}`);
+    : `\nNo errors${warnings.length ? `, ${warnings.length} warning(s)` : ''}. ${samplesLeft ? `${samples} visible sample profile(s) labeled on the page.` : 'The team section is ready.'}`);
   process.exit(errors.length ? 1 : 0);
 }
 
@@ -69,7 +78,8 @@ if (!fs.existsSync(jsonPath)) {
   finish();
 }
 const FILE = path.relative(root, jsonPath).replace(/\\/g, '/') || jsonPath;
-const raw = fs.readFileSync(jsonPath, 'utf8').replace(/^\uFEFF/, '');
+const original = fs.readFileSync(jsonPath, 'utf8');
+const raw = original.replace(/^\uFEFF/, '');
 let data;
 try {
   data = JSON.parse(raw);
@@ -88,6 +98,57 @@ const members = Array.isArray(data) ? data : data && data.members;
 if (!Array.isArray(members)) {
   err(FILE, 'needs a "members" list: { "members": [ { ... }, { ... } ] }');
   finish();
+}
+
+// The optional local command collects new records in memory. The same checks
+// below run against the complete roster before anything is written.
+async function promptForMembers() {
+  const count = members.filter(m => m && typeof m === 'object' && !Array.isArray(m) && m.hidden !== true && (str(m.name) || str(m.role))).length;
+  if (count >= MAX_PEOPLE) throw new Error(`The limit is ${MAX_PEOPLE} visible members. Hide or remove someone before adding a member.`);
+
+  const input = createInterface({ input: process.stdin, output: process.stdout, crlfDelay: Infinity });
+  const lines = input[Symbol.asyncIterator]();
+  async function ask(label, required = false) {
+    while (true) {
+      process.stdout.write(label + ' ');
+      const { value, done } = await lines.next();
+      if (done) throw new Error('Input ended before the entry was complete.');
+      if (!required || value.trim()) return value.trim();
+      console.log('Please enter a value.');
+    }
+  }
+
+  try {
+    console.log(`${count} visible profiles. Press Enter to skip optional fields or Ctrl+C to cancel.`);
+    const needed = Math.max(1, MIN_PEOPLE - count);
+    for (let i = 1; i <= needed; i++) {
+      console.log(`\nMember ${count + i} of ${MAX_PEOPLE}`);
+      const name = await ask('Full name', true);
+      const role = await ask('Role', true);
+      const responsibility = await ask('Responsibility', true);
+      const person = { name, role, responsibility };
+      const file = (await ask('Photo filename in images/team/ (optional)')).replaceAll('\\', '/');
+      if (file) person.photo = file.includes('/') ? file : 'images/team/' + file;
+      const details = (await ask('Specialties separated by | (optional)')).split('|').map(s => s.trim()).filter(Boolean);
+      if (details.length) person.details = details;
+      for (const [key, label] of [['email', 'Email'], ['phone', 'Phone'], ['linkedin', 'LinkedIn URL']]) {
+        const value = await ask(label + ' (optional)');
+        if (value) person[key] = value;
+      }
+      members.push(person);
+    }
+  } finally {
+    input.close();
+  }
+}
+
+if (adding) {
+  try {
+    await promptForMembers();
+  } catch (e) {
+    err(FILE, e.message);
+    finish();
+  }
 }
 
 // ---------- each person ----------
@@ -109,16 +170,15 @@ members.forEach((m, i) => {
   }
   if ('hidden' in m && typeof m.hidden !== 'boolean') err(label, '"hidden" must be true or false, without quotes');
   if (m.hidden === true) return;
+  shown++;
   if (m._sample) {
     samples++;
-    warn(label, 'sample profile hidden from the site');
-  } else {
-    shown++;
+    warn(label, 'shown with a Sample profile label. Verify details before replacing the sample.');
   }
   if (m._samplePhoto) warn(label, `photo is a sample illustration: save a real photo over ${str(m.photo) || 'the photo file'}, then delete "_samplePhoto"`);
 
   const name = str(m.name);
-  if (name && !m._sample) {
+  if (name) {
     named++;
     if (names.has(name.toLowerCase())) warn(label, `same name as #${names.get(name.toLowerCase())}`);
     names.set(name.toLowerCase(), i + 1);
@@ -160,9 +220,7 @@ members.forEach((m, i) => {
   const base = path.basename(file);
   if (!fs.existsSync(dir) || !fs.readdirSync(dir).includes(base)) {
     const near = fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => f.toLowerCase() === base.toLowerCase()) : '';
-    // Unpublished samples never request their images. Still flag the path for editors.
-    const report = m._sample ? warn : err;
-    report(label, near ? `photo name differs in upper/lower case: file is "${near}", JSON says "${base}"` : `photo not found: ${photo}`);
+    err(label, near ? `photo name differs in upper/lower case: file is "${near}", JSON says "${base}"` : `photo not found: ${photo}`);
     if (near) usedPhotos.add(path.resolve(dir, near));
     return;
   }
@@ -183,6 +241,27 @@ if (fs.existsSync(photoDir)) {
   for (const f of fs.readdirSync(photoDir)) {
     if (!PHOTO_TYPES.includes(path.extname(f).toLowerCase())) continue;
     if (!usedPhotos.has(path.resolve(photoDir, f))) warn(`images/team/${f}`, 'not used by anyone in ' + FILE);
+  }
+}
+
+if (adding && !errors.length) {
+  // Write beside the original for an atomic rename, and guard against edits made during the prompts.
+  const draft = jsonPath + '.' + process.pid + '.tmp';
+  let created = false;
+  try {
+    if (fs.readFileSync(jsonPath, 'utf8') !== original) throw new Error('The team file changed while you were typing. Run team:add again.');
+    const fd = fs.openSync(draft, 'wx');
+    created = true;
+    try {
+      fs.writeFileSync(fd, JSON.stringify(data, null, 2) + '\n');
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(draft, jsonPath);
+    console.log(`\nSaved ${FILE} with ${shown} visible members. Refresh the site to see the change.`);
+  } catch (e) {
+    if (created) fs.rmSync(draft, { force: true });
+    err(FILE, e.message);
   }
 }
 

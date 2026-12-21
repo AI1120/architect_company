@@ -1,11 +1,11 @@
 {
-  "_help": "The Team section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. The site hides profiles marked _sample and labels portraits marked _samplePhoto as sample photos. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
+  "_help": "The Team section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. Set hidden to true to hide a profile. The site labels _sample entries as sample profiles and _samplePhoto portraits as sample photos. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
   "members": [
     {
       "name": "Orlando Perez",
       "role": "Principal Architect",
       "responsibility": "Leads each project from the first client meeting through handover and signs and seals the final architectural drawings.",
-      "photo": "images/team/orlando-perez-jr.webp",
+      "photo": "images/team/orlando-perez-jr.png",
       "details": [
         "Design direction",
         "Architectural plan review"
@@ -13,14 +13,14 @@
       "email": "contact@opjrarchitectllc.com",
       "phone": "",
       "linkedin": "",
-      "_samplePhoto": "Replace the sample image at images/team/orlando-perez-jr.webp with an approved headshot.",
+      
       "_source": ""
     },
     {
       "name": "Mark",
       "role": "Civil and Structural Engineer",
       "responsibility": "Manages daily operations, coordinates civil and structural design, and keeps clients informed throughout permitting.",
-      "photo": "images/team/mark.webp",
+      "photo": "images/team/mark.png",
       "details": [
         "Engineering project management",
         "Permit coordination"
@@ -28,8 +28,21 @@
       "email": "markacabreraa97@gmail.com",
       "phone": "+1 (904) 965-3343",
       "linkedin": "",
-      "_samplePhoto": "Replace the sample image at images/team/mark.webp with an approved headshot.",
+      
       "_source": "Confirm the manager listing in Florida Division of Corporations document L21000006450 at search.sunbiz.org. Verify the engineering role separately."
+    },
+    {
+      "name": "Victoria",
+      "role": "Architectural & MEP Designer",
+      "responsibility": "Develops architectural layouts and designs mechanical, electrical, and plumbing systems, ensuring coordinated, functional, and code-compliant building plans.",
+      "photo": "images/team/Victoria.png",
+      "details": [
+        "Architectural design and space planning",
+        "MEP design and building systems coordination"
+      ],
+      "email": "",
+      "phone": "",
+      "linkedin": ""
     },
     {
       "name": "Christopher",
@@ -42,8 +55,8 @@
       ],
       "email": "",
       "phone": "",
-      "linkedin": "",
-      "_sample": "Fictional profile. Replace with a verified team member or remove before publication."
+      "linkedin": ""
+      
     },
     {
       "name": "Thomas",
@@ -56,8 +69,9 @@
       ],
       "email": "",
       "phone": "",
-      "linkedin": "",
-      "_sample": "Placeholder profile. Verify identity and architectural licensure or remove before publication."
+      "linkedin": ""
+      
     }
+    
   ]
 }

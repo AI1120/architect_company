@@ -1,5 +1,6 @@
 import { $, esc } from './site.js';
 import { designs, imageURL, designURL, diagonal, card } from './designs.js';
+import { floorPlans, mountPlan, planIcon } from './floor-plans.js';
 import { RECENT } from './data.js';
 
 const query = new URLSearchParams(location.search);
@@ -25,13 +26,27 @@ function selector(container, items, initial, onChange) {
   choose(items.some(item => item.id === initial) ? initial : items[0].id);
 }
 
+function portfolioCard(d) {
+  if (!floorPlans[d.id]?.length) return card(d);
+  return `<div class="design-tile">
+    ${card(d)}
+    <a class="plan-shortcut" href="${designURL(d)}#floor-plan" aria-label="View floor plan for ${esc(d.title)}">
+      ${planIcon} Floor plan
+    </a>
+  </div>`;
+}
+
 function showDesign(d) {
+  const sheets = floorPlans[d.id];
   const next = designs[(designs.indexOf(d) + 1) % designs.length];
   document.title = d.title + ' | OPJR Architect';
   $('portfolio-index').hidden = true;
   $('case').hidden = false;
   $('case').innerHTML = `
-    <a class="text-link" href="portfolio.html">← All designs</a>
+    <div class="case-links">
+      <a class="text-link" href="portfolio.html">← All designs</a>
+      ${sheets?.length ? `<a class="text-link" href="#floor-plan">${planIcon} View floor plan</a>` : ''}
+    </div>
     <div class="intro-line"><h1>${d.title}</h1><p class="kicker">${d.category} concept</p></div>
     <img class="case-hero" src="${imageURL(d.id)}" alt="${d.alt}" fetchpriority="high">
     <p class="credit">Concept rendering · Illustrative site and dimensions</p>
@@ -52,8 +67,10 @@ function showDesign(d) {
       <div class="actions"><a class="btn btn--accent" href="index.html?reference=${d.id}#contact">Discuss a similar project ${diagonal}</a>
       ${d.model !== undefined ? `<a class="text-link" href="index.html?model=${d.model}#projects">Related 3D study ${diagonal}</a>` : ''}</div></div>
     </div>
+    ${sheets?.length ? '<section id="floor-plan" aria-labelledby="plan-heading"></section>' : ''}
     ${d.second ? `<img class="second-image" loading="lazy" src="${imageURL(d.second)}" alt="Alternate concept for ${d.title}"><p class="credit">Alternative material study</p>` : ''}
     <a class="next-study" href="${designURL(next)}"><span>Next design</span>${next.title} →</a>`;
+  if (sheets?.length) mountPlan($('floor-plan'), d, sheets);
 }
 
 if ($('portfolio-grid')) {
@@ -64,7 +81,7 @@ if ($('portfolio-grid')) {
     selector($('gallery-filter'), filters, query.get('type'), type => {
       const matches = designs.filter(d => type === 'all' || d.category.toLowerCase() === type);
       $('gallery-count').textContent = matches.length + ' of ' + designs.length + ' concepts';
-      $('portfolio-grid').innerHTML = matches.map(card).join('');
+      $('portfolio-grid').innerHTML = matches.map(portfolioCard).join('');
       setQuery('type', type === 'all' ? '' : type);
     });
   }
