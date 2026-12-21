@@ -1,51 +1,63 @@
 {
-  "_help": "Team cards on the About section, shown in this order. Keep 2 to 10 people. Every person needs a role and a responsibility. Leave name empty for a role whose person is not named yet. Photos go in images/team/ (square, at least 480 x 480 px): to swap in a real photo, save it over the sample file with the same name. Keys starting with _ are notes and are never shown. Entries marked _sample are made-up placeholders: replace or delete them before the site goes live. Run `npm run team:check` after editing. Full guide: README.md, 'Updating the team'.",
+  "_help": "The About section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. Underscore keys are notes and do not hide cards. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
   "members": [
     {
-      "name": "Orlando Perez Jr.",
-      "role": "Principal architect",
-      "responsibility": "Leads every project from the first meeting to handover, and signs and seals the architectural drawings.",
+      "name": "Orlando Perez",
+      "role": "Principal Architect",
+      "responsibility": "Leads each project from the first client meeting through handover and signs and seals the final architectural drawings.",
       "photo": "images/team/orlando-perez-jr.jpg",
-      "details": [],
+      "details": [
+        "Design direction",
+        "Architectural plan review"
+      ],
       "email": "contact@opjrarchitectllc.com",
-      "phone": "+1 (904) 965-3343",
+      "phone": "",
       "linkedin": "",
-      "_samplePhoto": "Illustration, not a photo. Save a real photo over images/team/orlando-perez-jr.jpg.",
+      "_samplePhoto": "Replace the sample image at images/team/orlando-perez-jr.jpg with an approved headshot.",
       "_source": ""
     },
     {
       "name": "Mark",
-      "role": "Civil/Structural Engineer",
-      "responsibility": "Oversees company operations, manages civil and structural engineering projects, and coordinates design, permitting, and client communication.",
+      "role": "Civil and Structural Engineer",
+      "responsibility": "Manages daily operations, coordinates civil and structural design, and keeps clients informed throughout permitting.",
       "photo": "images/team/mark.png",
-      "details": [],
+      "details": [
+        "Engineering project management",
+        "Permit coordination"
+      ],
       "email": "markacabreraa97@gmail.com",
       "phone": "",
       "linkedin": "",
-      "_samplePhoto": "Illustration, not a photo. Save a real photo over images/team/mark.jpg.",
-      "_source": "Listed as Manager in the Florida Division of Corporations (Sunbiz) filings, document L21000006450. Confirm on search.sunbiz.org."
+      "_samplePhoto": "Replace the sample image at images/team/mark.png with an approved headshot.",
+      "_source": "Confirm the manager listing in Florida Division of Corporations document L21000006450 at search.sunbiz.org. Verify the engineering role separately."
     },
     {
-      "name": "Joshua",
-      "role": "Structural engineer",
-      "responsibility": "Structural design, calculations and connection details for every project, coordinated with the architecture.",
-      "photo": "images/team/joshua.png",
-      "details": ["Wood, masonry and steel structures", "Wind and flood-zone design"],
+      "name": "Christopher",
+      "role": "Structural Engineer",
+      "responsibility": "Calculates structural loads, designs framing, and details connections to fit the architectural plans.",
+      "photo": "images/team/christopher.png",
+      "details": [
+        "Wood, masonry, and steel structures",
+        "Wind loads and flood-resistant design"
+      ],
       "email": "",
       "phone": "",
       "linkedin": "",
-      "_sample": "Made-up placeholder. Replace with a real person or delete before the site goes live."
+      "_sample": "Fictional profile. Replace with a verified team member or remove before publication."
     },
     {
-      "name": "Anthony",
-      "role": "MEP engineer",
-      "responsibility": "Mechanical, electrical and plumbing design, load calculations and energy code compliance.",
-      "photo": "images/team/anthony.png",
-      "details": ["HVAC, power and plumbing systems"],
+      "name": "Thomas",
+      "role": "Licensed Architect",
+      "responsibility": "Develops floor plans and coordinates architectural drawings with engineers to prepare a complete permit set.",
+      "photo": "images/team/Thomas.png",
+      "details": [
+        "Residential and commercial design",
+        "Space planning and building code review"
+      ],
       "email": "",
       "phone": "",
       "linkedin": "",
-      "_sample": "Made-up placeholder. Replace with a real person or delete before the site goes live."
+      "_sample": "Placeholder profile. Verify identity and architectural licensure or remove before publication."
     }
   ]
 }
