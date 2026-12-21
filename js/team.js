@@ -1,4 +1,4 @@
-// Team cards for the About section, built from data/team.json (people) and images/team/ (photos).
+// Team cards for the Team section, built from data/team.json (people) and images/team/ (photos).
 // Edit the JSON, not this file: see README.md, "Updating the team", and run `npm run team:check`.
 
 const TEAM_URL = new URL('../data/team.json', import.meta.url);
@@ -41,13 +41,19 @@ function card(m) {
   const role = text(m.role);
   const duty = text(m.responsibility);
   const details = (Array.isArray(m.details) ? m.details : []).map(text).filter(Boolean);
-  // Use initials until a portrait has been approved.
-  const photo = m._samplePhoto ? '' : safeUrl(m.photo);
+  const photo = safeUrl(m.photo);
+  const caption = [name || role, m._samplePhoto && 'Sample photo'].filter(Boolean).join(' · ');
   const label = text(m.initials) || (open ? 'Open' : initialsOf(name));
   const pos = text(m.photoPosition).replace(/[^\w\s%.-]/g, '');
 
   const fig = photo
-    ? `<img class="person__photo" src="${esc(photo)}" alt="" width="480" height="480" loading="lazy" decoding="async"${pos ? ` style="object-position:${esc(pos)}"` : ''} data-label="${esc(label)}">`
+    ? `<a class="person__portrait" href="${esc(photo)}" aria-label="Enlarge photo of ${esc(caption)}" aria-haspopup="dialog">
+        <img class="person__photo" src="${esc(photo)}" alt="${esc(caption)}" width="480" height="480" loading="lazy" decoding="async"${pos ? ` style="object-position:${esc(pos)}"` : ''} data-label="${esc(label)}">
+        ${m._samplePhoto ? '<span class="person__sample">Sample photo</span>' : ''}
+        <span class="person__expand" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M14 4h6v6M20 4l-6 6M10 20H4v-6m0 6 6-6"/></svg>
+        </span>
+      </a>`
     : avatar(label);
 
   const links = [];
@@ -63,7 +69,7 @@ function card(m) {
     ${fig}
     <div class="person__body">
       ${role ? `<p class="person__role">${esc(role)}</p>` : ''}
-      <h4 class="person__name">${esc(open ? 'Name to come' : name)}</h4>
+      <h3 class="person__name">${esc(open ? 'Name to come' : name)}</h3>
       ${duty ? `<p class="person__duty">${esc(duty)}</p>` : ''}
       ${details.length ? `<ul class="person__meta">${details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
       ${links.length ? `<p class="person__links">${links.join('')}</p>` : ''}
@@ -71,8 +77,39 @@ function card(m) {
   </li>`;
 }
 
+function enablePortraits(grid) {
+  // Handle a failed request even if the browser has cached the failure.
+  grid.addEventListener('error', (event) => {
+    const img = event.target;
+    if (!img.matches('img.person__photo')) return;
+    console.warn(`Team photo unavailable: ${img.getAttribute('src')}`);
+    img.closest('.person__portrait').outerHTML = avatar(img.dataset.label || '');
+  }, true);
+
+  const viewer = document.getElementById('portrait-viewer');
+  if (!viewer?.showModal) return; // The image links also work without native dialog support.
+  const figure = viewer.querySelector('figure');
+  const large = new Image();
+  large.alt = '';
+  grid.addEventListener('click', (event) => {
+    const link = event.target.closest('.person__portrait');
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const img = link.querySelector('img');
+    large.src = img.currentSrc || img.src;
+    figure.querySelector('figcaption').textContent = img.alt;
+    figure.prepend(large);
+    viewer.showModal();
+  });
+  viewer.addEventListener('click', (event) => {
+    if (event.target === viewer) viewer.close();
+  });
+  viewer.addEventListener('close', () => {
+    if (!viewer.open) large.remove();
+  });
+}
+
 export async function loadTeam(grid) {
-  const block = grid.closest('.team') || grid;
   grid.setAttribute('aria-busy', 'true');
   try {
     const res = await fetch(TEAM_URL, { cache: 'no-cache' });
@@ -82,18 +119,11 @@ export async function loadTeam(grid) {
     if (!members.length) throw new Error('no members listed');
 
     grid.dataset.cols = String(COLS[members.length] || 4);
+    enablePortraits(grid);
     grid.innerHTML = members.map(card).join('');
-
-    // A photo path that does not load falls back to the initials monogram instead of a broken image.
-    grid.querySelectorAll('img.person__photo').forEach((img) => {
-      img.addEventListener('error', () => {
-        console.warn(`Team photo not found: ${img.getAttribute('src')} (check the path in data/team.json)`);
-        img.outerHTML = avatar(img.dataset.label || '');
-      }, { once: true });
-    });
   } catch (err) {
-    console.error(`Team section hidden: could not read data/team.json (${err.message}). Run \`npm run team:check\` to find the problem.`);
-    block.hidden = true;
+    console.error(`Could not display the team: ${err.message}`);
+    grid.innerHTML = '<li>Team profiles are unavailable. <a href="#contact">Contact the studio</a></li>';
   } finally {
     grid.removeAttribute('aria-busy');
   }

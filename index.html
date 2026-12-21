@@ -56,6 +56,7 @@
       <a href="#process">Process</a>
       <a href="#projects">3D models</a>
       <a href="#firm">About</a>
+      <a href="#team">Team</a>
     </nav>
     <div class="nav__actions">
       <button class="mode" id="theme-toggle" type="button" role="switch" aria-checked="true" aria-label="Dark theme" title="Switch between day and night">
@@ -83,6 +84,7 @@
       <a href="#projects">3D models</a>
       <a href="#buildings">Home and office layers</a>
       <a href="#firm">About</a>
+      <a href="#team">Team</a>
       <a href="portfolio.html#work">Permit records</a>
       <a href="#faq">Frequently asked questions</a>
     <a class="btn btn--accent" href="#contact">Start a project <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
@@ -441,18 +443,26 @@
           <div><dt>Disciplines</dt><dd class="is-sm">A · S · MEP</dd></div>
         </dl>
       </div>
+    </div>
+  </section>
 
-      <!-- Team. The cards are built by js/team.js from data/team.json (2 to 10 people, each with a role and a
-           responsibility); photos go in images/team/. Edit the JSON, not this markup, then run `npm run team:check`.
-           Entries marked _sample in the JSON are made-up placeholders; replace them with real people before launch.
-           Step-by-step guide: README.md, "Updating the team". -->
-      <div class="team" id="team">
-        <div class="team__head">
-          <p class="eyebrow">Team</p>
-          <h3 id="team-title">The people behind your drawings</h3>
-        </div>
-        <ul class="team__grid" id="team-grid" aria-labelledby="team-title"></ul>
-      </div>
+  <section class="section team" id="team" aria-labelledby="team-title">
+    <div class="wrap">
+      <header class="team__head">
+        <p class="kicker">OPJR Architect</p>
+        <h2 id="team-title">Meet the team</h2>
+      </header>
+      <ul class="team__grid" id="team-grid" aria-labelledby="team-title"></ul>
+      <dialog class="portrait-viewer" id="portrait-viewer" aria-labelledby="portrait-caption">
+        <form method="dialog">
+          <button type="submit" aria-label="Close photo" autofocus>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+          </button>
+        </form>
+        <figure>
+          <figcaption id="portrait-caption"></figcaption>
+        </figure>
+      </dialog>
     </div>
   </section>
 

@@ -35,7 +35,7 @@ The page leaves out owner names, street addresses and permit values. Six more Mi
 ## Before publishing
 
 - **Recent work photos:** none could be found online. The county appraiser sites block automated access, and the firm's Facebook and Instagram need a login. Each card works without a photo. To add one, save a photo of that building, about 1200 px wide, as `images/work/<id>.jpg`. Then set `photo` and `photoCredit` on the matching entry in `RECENT` in `js/data.js`. Use only the firm's own photos, with the owner's permission, or the county appraiser's photo of that parcel.
-- The About section reads the team cards from `data/team.json`. Sample entries are hidden and sample portraits use initials. Review all names and photos before publication. Run `npm run team:check` to list placeholders.
+- The Team section reads the profile cards from `data/team.json`. The page hides sample profiles and labels sample portraits. Review all names and photos before publication. Run `npm run team:check` to list placeholders.
 
 - **Project history:** client references, work from before 2020, and the principal's background.
 
@@ -102,7 +102,7 @@ js/bim.js           coordinated-model kit (floor + discipline per element), wall
                     steel helpers, furniture; used by js/bim/ and the hero scene
 js/beam-lab.js      Load Lab calculator and section properties (US units)
 js/data.js          project types, example buildings and Recent work (edit to add your own work)
-js/team.js          builds the About team cards from data/team.json
+js/team.js          builds the Team section from data/team.json
 data/team.json      team members: name, role, responsibility, photo, details, contact links
 images/team/        team photos
 scripts/check-team.mjs  checks data/team.json and the photos: npm run team:check
@@ -124,7 +124,7 @@ server.js           local preview server
 
 ## Updating the team
 
-The team cards on the About section are built from `data/team.json`, with photos in `images/team/`. You don't edit the HTML. Published cards follow the order in the file.
+The Team link on every page opens `index.html#team`. Visitors can select a portrait to enlarge it and press Escape to close it. The cards are built from `data/team.json`, with photos in `images/team/`. You don't edit the HTML. Published cards follow the order in the file.
 
 **Add a person**
 
@@ -144,7 +144,7 @@ The team cards on the About section are built from `data/team.json`, with photos
 | `initials` | no | Overrides the automatic initials (first and last name; "Jr." and middle initials are skipped). |
 | `hidden` | no | `true` keeps the entry in the file but off the page. |
 | `_anything` | no | Any field starting with `_` is a private note (the file uses `_source` for where a fact came from). It is never shown. |
-| `_sample`, `_samplePhoto` | no | The page omits people with `_sample` and shows initials for portraits with `_samplePhoto`. Run `npm run team:check` to list the markers. |
+| `_sample`, `_samplePhoto` | no | The page omits people with `_sample` and labels portraits with `_samplePhoto` as sample photos in both views. Run `npm run team:check` to list the markers. |
 
 Example:
 
@@ -161,7 +161,7 @@ Example:
 }
 ```
 
-**Swap a sample photo for a real one:** save the real photo over the sample file, keeping the same name (for example `images/team/orlando-perez-jr.jpg`), then delete that person's `_samplePhoto` line. No other change is needed.
+Save the approved portrait in `images/team/`, set the person’s `photo` to its exact path, and remove that person’s `_samplePhoto` line. Keep the original extension when replacing a file in place.
 
 **Replace a sample person:** change the name, role, responsibility and details, save their photo over the sample file (or under a new name and update `photo`), and delete the `_sample` line.
 
@@ -169,7 +169,7 @@ Example:
 
 **Check before publishing:** run `npm run team:check`. It reports JSON mistakes with the line number, a missing role or responsibility, misspelled field names, team sizes outside 2 to 10, and photos that are missing, too small, too large, not square, or whose name differs in upper or lower case from the JSON (Windows ignores case, most web hosts don't). It also lists photos in `images/team/` that nobody uses.
 
-On the page, a photo that fails to load falls back to the person's initials. If `data/team.json` can't be read, the team block is hidden and the browser console says why.
+On the page, a photo that fails to load falls back to the person's initials. If `data/team.json` can't be read, the Team section shows a contact link and the console reports the error.
 
 ## Accessibility and performance
 

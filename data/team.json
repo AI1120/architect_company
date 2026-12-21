@@ -1,11 +1,11 @@
 {
-  "_help": "The About section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. The site hides profiles marked _sample and uses initials for portraits marked _samplePhoto. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
+  "_help": "The Team section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. The site hides profiles marked _sample and labels portraits marked _samplePhoto as sample photos. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
   "members": [
     {
       "name": "Orlando Perez",
       "role": "Principal Architect",
       "responsibility": "Leads each project from the first client meeting through handover and signs and seals the final architectural drawings.",
-      "photo": "images/team/orlando-perez-jr.jpg",
+      "photo": "images/team/orlando-perez-jr.webp",
       "details": [
         "Design direction",
         "Architectural plan review"
@@ -13,14 +13,14 @@
       "email": "contact@opjrarchitectllc.com",
       "phone": "",
       "linkedin": "",
-      "_samplePhoto": "Replace the sample image at images/team/orlando-perez-jr.jpg with an approved headshot.",
+      "_samplePhoto": "Replace the sample image at images/team/orlando-perez-jr.webp with an approved headshot.",
       "_source": ""
     },
     {
       "name": "Mark",
       "role": "Civil and Structural Engineer",
       "responsibility": "Manages daily operations, coordinates civil and structural design, and keeps clients informed throughout permitting.",
-      "photo": "images/team/mark.png",
+      "photo": "images/team/mark.webp",
       "details": [
         "Engineering project management",
         "Permit coordination"
@@ -28,7 +28,7 @@
       "email": "markacabreraa97@gmail.com",
       "phone": "+1 (904) 965-3343",
       "linkedin": "",
-      "_samplePhoto": "Replace the sample image at images/team/mark.png with an approved headshot.",
+      "_samplePhoto": "Replace the sample image at images/team/mark.webp with an approved headshot.",
       "_source": "Confirm the manager listing in Florida Division of Corporations document L21000006450 at search.sunbiz.org. Verify the engineering role separately."
     },
     {

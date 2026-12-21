@@ -161,7 +161,7 @@ members.forEach((m, i) => {
   if (!fs.existsSync(dir) || !fs.readdirSync(dir).includes(base)) {
     const near = fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => f.toLowerCase() === base.toLowerCase()) : '';
     // Unpublished samples never request their images. Still flag the path for editors.
-    const report = m._sample || m._samplePhoto ? warn : err;
+    const report = m._sample ? warn : err;
     report(label, near ? `photo name differs in upper/lower case: file is "${near}", JSON says "${base}"` : `photo not found: ${photo}`);
     if (near) usedPhotos.add(path.resolve(dir, near));
     return;
