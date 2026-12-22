@@ -312,9 +312,9 @@
     <div>
       <header class="section__head section__head--split">
         <div>
-          <h3 id="bim-title">Homes and offices, drawn in one model.</h3>
+          <h3 id="bim-title">Home and office design in 3D</h3>
         </div>
-        <p class="section__lede">We design each building's architecture, structure and MEP in one shared 3D model. Switch each discipline on and off, or pull the floors apart, to see how the systems fit together in these two example buildings.</p>
+        <p class="section__lede">Explore the shaded pool terrace of a two-story home or the entrance to a waterfront office. Switch off the exterior or separate the floors to see how the structure, ducts and pipes fit together.</p>
       </header>
 
       <div class="bim">
@@ -351,6 +351,13 @@
           <p class="explorer__hint" aria-hidden="true">Drag to orbit</p>
         </div>
 
+        <div class="studio-views" role="group" aria-label="Building camera">
+          <span>Camera</span>
+          <button type="button" data-camera="overview" aria-pressed="true">Overview</button>
+          <button type="button" data-camera="entry" aria-pressed="false">Entrance</button>
+          <button type="button" data-camera="detail" aria-pressed="false">Façade</button>
+          <button type="button" data-camera="aerial" aria-pressed="false">Aerial</button>
+        </div>
         <aside class="bim__info" id="bim-info" aria-live="polite"></aside>
       </div>
     </div>
@@ -359,16 +366,37 @@
   <section class="tool" id="construction" aria-labelledby="construction-title" hidden>
     <header class="section__head section__head--split">
       <h3 id="construction-title">From foundation to facade</h3>
-      <p class="section__lede">Follow an illustrative waterfront development as it takes shape. Choose Compare and drag the divider to see how the completed design lines up with construction.</p>
+      <p class="section__lede">Follow a 14-story waterfront office from foundation steel to the final glass panels. Pause at a stage, move in for a closer look or drag the comparison divider to line up the work with the design.</p>
     </header>
     <div class="hero" id="assembly">
       <canvas class="hero__canvas" id="hero-canvas" role="img" aria-label="Animated 3D model of an illustrative 14-story office tower and four family homes being built on a waterfront, with a tower crane and the city behind."></canvas>
       <div class="split is-hidden" id="hero-split">
         <span class="split__tag split__tag--l" aria-hidden="true">Design model</span>
-        <span class="split__tag split__tag--r" aria-hidden="true">As-built</span>
-        <button class="split__knob" id="split-knob" type="button" role="slider" aria-label="Compare the design model with the as-built building" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="As-built">
+        <span class="split__tag split__tag--r" aria-hidden="true">Site view</span>
+        <button class="split__knob" id="split-knob" type="button" role="slider" aria-label="Compare the design model with the current stage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Site view">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 3 12l6 6M15 6l6 6-6 6"/></svg>
         </button>
+      </div>
+    </div>
+    <div class="studio-views" role="group" aria-label="Construction camera">
+      <span>Camera</span>
+      <button type="button" data-angle="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-angle="detail" aria-pressed="false">Close-up</button>
+      <button type="button" data-angle="aerial" aria-pressed="false">Aerial</button>
+      <button type="button" data-angle="coast" aria-pressed="false">Waterfront</button>
+    </div>
+    <div class="build-controls">
+      <div class="build-playback">
+        <button type="button" id="build-play" aria-controls="hero-canvas">Play</button>
+        <input type="range" min="0" max="100" step="1" value="0" id="build-time" aria-label="Construction timeline">
+        <output for="build-time" aria-live="off" id="build-progress">0%</output>
+      </div>
+      <div role="group" aria-label="Construction stages" class="build-stages">
+        <button type="button" data-step="4">Foundation</button>
+        <button type="button" data-step="40">Structure</button>
+        <button type="button" data-step="63">Systems</button>
+        <button type="button" data-step="81">Façade</button>
+        <button type="button" data-step="100">Finish</button>
       </div>
     </div>
     <div class="hero__bar">
@@ -378,8 +406,8 @@
         <span class="hud__v" id="hud-status">Illustrative model · 14-story office · Architecture, structure and MEP</span>
       </p>
       <div class="viewmode" role="group" aria-label="Model view">
-        <button type="button" data-view="0" aria-pressed="true">As-built</button>
-        <button type="button" data-view="0.42" aria-pressed="false">Compare</button>
+        <button type="button" data-view="0" aria-pressed="true">Site view</button>
+        <button type="button" data-view="0.5" aria-pressed="false">Compare</button>
         <button type="button" data-view="1" aria-pressed="false">Design model</button>
       </div>
     </div>

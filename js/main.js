@@ -45,11 +45,11 @@ async function startAssembly() {
   if (hero) themeListeners.add((d) => hero.setNight(d));
   else {
     heroEl.classList.add('no-webgl');
-    showStill(heroEl, 'office', 'Office building');
-    themeListeners.add(() => showStill(heroEl, 'office', 'Office building'));
-    $('construction-title').textContent = 'Office building study';
+    showStill(heroEl, 'construction', 'Waterfront office under construction');
+    themeListeners.add(() => showStill(heroEl, 'construction', 'Waterfront office under construction'));
+    $('construction-title').textContent = 'Waterfront construction study';
     document.querySelector('#construction .section__lede').textContent =
-      'The construction sequence requires WebGL. This still shows the coordinated office model.';
+      'This rendering shows the tower crane, steel frame and concrete core. Enable WebGL to explore the construction timeline.';
   }
 }
 const tools = [...document.querySelectorAll('.tool')];

@@ -100,7 +100,7 @@ export const BUILDINGS = {
     type: 'Two-story family home',
     facts: [['Floor area', '2,400 sq ft'], ['Structure', 'Wood frame + steel'], ['Design wind', '175 mph']],
     arch: {
-      text: 'Two stacked volumes: a dark-clad ground floor that opens onto the garden, and a white upper floor that cantilevers 13 ft over the terrace. A planted roof covers the one-story wing, and every window and door is impact-rated.',
+      text: 'The upper floor extends 13 ft over the pool terrace, sheltering outdoor dining below. Cedar screens shade the bedrooms, and a limestone entry leads into the living spaces.',
       specs: [['Windows', 'Impact-rated, low-e'], ['Walls', 'R-13 insulation, stucco and cladding'], ['Roof', 'Membrane and green roof']],
     },
     struct: {
@@ -117,7 +117,7 @@ export const BUILDINGS = {
     type: 'Five-story office building',
     facts: [['Floor area', '32,000 sq ft'], ['Stories', '5'], ['Column grid', '24 × 21 ft']],
     arch: {
-      text: 'Open floor plates wrap a central core, so every desk sits within 23 ft of a window. An impact-rated curtain wall with fritted spandrels, a glazed lobby set above the flood elevation, and a roof terrace for staff.',
+      text: 'Bronze fins and planted ledges shade the glazed offices. A timber-lined canopy leads to the lobby, while the café and staff terrace face the waterfront.',
       specs: [['Floor plate', '6,450 sq ft'], ['Floor to floor', '13 ft (offices)'], ['Facade', 'Impact-rated curtain wall, low-e'], ['Target', 'LEED Gold']],
     },
     struct: {

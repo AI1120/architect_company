@@ -6,7 +6,7 @@ import * as THREE from './lib/three.js';
 import { clamp, lerp, easeInOutCubic } from './noise.js';
 import { TEX, worldMapped } from './materials.js';
 import { Kit as SiteKit, createMaterials as createSiteMaterials, createShared } from './scene-kit.js';
-import { visionGlass } from './glazing.js';
+import { finishes, facade } from './studio-detail.js';
 import { Kit } from './bim.js';
 import { modelRenderer, sizeViewer } from './model-renderer.js';
 import { createLighting } from './sky.js';
@@ -27,18 +27,19 @@ function createBimMaterials(M) {
     cladding: worldMapped(std('#3a3c3f', 0.72), TEX.cladding(), 1.2),
     timber: M.deck,
     fence: worldMapped(std('#8a6a4d', 0.85), TEX.cladding(), 0.8),
-    interior: std('#ebe8e1', 0.92, 0, { emissive: '#ffcf96', emissiveIntensity: 0 }),
+    interior: std('#cdc7bb', 0.92, 0, { emissive: '#ffcf96', emissiveIntensity: 0 }),
     mullion: M.frame,
     metal: M.alum,
     spandrel: M.spandrel,
     roof: M.roofFlat,
-    glass: visionGlass(),
-    shade: worldMapped(std('#aaada9', 0.91, 0, { emissive: '#ffbc72', emissiveIntensity: 0 }), TEX.fabric(), 0.75),
+    ...finishes(),
+    glass: facade(),
+    shade: worldMapped(std('#c9c0ac', 0.91, 0, { emissive: '#ffbc72', emissiveIntensity: 0 }), TEX.fabric(), 0.75),
     green: worldMapped(std('#617b3c', 1), TEX.leaf(), 1.2),
     pooltile: worldMapped(std('#d9e6e4', 0.5), TEX.paving(), 0.5),
     water: std('#2aa3c0', 0.04, 0.1, { transparent: true, opacity: 0.82, depthWrite: false, emissive: '#1a9ec2', emissiveIntensity: 0 }),
-    fabric: worldMapped(std('#8b9096', 0.95), TEX.fabric(), 0.4),
-    wood: worldMapped(std('#9a6f4c', 0.6), TEX.lumber(), 0.8),
+    fabric: worldMapped(std('#b7aa94', 0.95), TEX.fabric(), 0.4),
+    wood: worldMapped(std('#b47745', 0.6), TEX.lumber(), 0.8),
     white: std('#f4f3ef', 0.5),
     dark: std('#2a2c30', 0.6),
     stone: worldMapped(std('#e6e1d6', 0.45), TEX.render(), 1),
@@ -91,6 +92,12 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
   canvas.addEventListener('webglcontextrestored', invalidate);
   const lighting = createLighting(renderer, scene, M, invalidate);
   const render = modelRenderer(renderer, scene, camera, M.water);
+  M.pool.normalMap = M.water.normalMap;
+  M.pool.normalScale = new THREE.Vector2(.12,.14);
+  M.pool.color.set('#168c93');
+  M.reflect.normalMap = M.water.normalMap;
+  M.reflect.normalScale = new THREE.Vector2(.1,.1);
+  M.grass.color.set('#769156');
   const S = createShared();
   const mats = createBimMaterials(M);
   const models = {};
@@ -146,17 +153,33 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     for (const [f, { group }] of m.floors) group.position.y = f > 0 ? f * m.gap * t : 0;
     placeSun();
   }
-  const fit = () => (camera.aspect < 0.9 ? 1.5 : camera.aspect < 1.3 ? 1.2 : 1);
+  let preset = 'overview';
+  // Keep close views inside the tree line and on the building side of the street.
+  // Pulling back to fit the full lot on phones would put the lens behind a palm.
+  const fit = () => preset === 'entry' || preset === 'detail' ? 1 :
+    Math.max(1, Math.min(1.8, 1.56 / camera.aspect));
   function frameView(m) {
     const e = state.explodeTarget;
-    const y = m.view.y ?? m.center.y * 0.9;
+    const view = m.views[preset] || m.view;
+    const y = view.y ?? m.center.y * 0.9;
     return {
-      target: new THREE.Vector3(0, y + e * m.gap * m.top * 0.5, 0),
-      dist: m.view.dist * fit() * (1 + e * (0.19 + m.top * 0.085)),
-      theta: m.view.theta,
-      phi: m.view.phi,
+      target: new THREE.Vector3(view.x || 0, y + e * m.gap * m.top * 0.5, view.z || 0),
+      dist: view.dist * fit() * (1 + e * (0.19 + m.top * 0.085)),
+      theta: view.theta,
+      phi: view.phi,
     };
   }
+  const viewButtons = stage.closest('.bim')?.querySelectorAll('[data-camera]') || [];
+  function choose(name) {
+    preset = name;
+    for (const b of viewButtons) b.setAttribute('aria-pressed', String(name === b.dataset.camera));
+  }
+  for (const button of viewButtons) button.addEventListener('click', () => {
+    if (state.explodeTarget && button.dataset.camera !== 'overview')
+      document.getElementById('bim-explode').click();
+    choose(button.dataset.camera);
+    flyTo(frameView(models[state.building]));
+  });
   function flyTo(view) {
     lastInteract = elapsed;
     flight = { from: { target: cam.target.clone(), dist: cam.dist, theta: cam.theta, phi: cam.phi }, to: view, t: 0, d: reducedMotion ? 0.001 : 1.2 };
@@ -171,6 +194,10 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     ensure(id);
     for (const [k, m] of Object.entries(models)) m.root.visible = k === id;
     state.building = id;
+    if (!preset) choose('overview');
+    canvas.setAttribute('aria-label', id === 'home' ?
+      'Two-story home with cedar screens, cantilevered bedrooms and a pool terrace' :
+      'Five-story waterfront office with bronze sun fins, a glazed lobby and a roof terrace');
     const m = models[id];
     placeSun();
     makeLabels(m);
@@ -186,8 +213,9 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
     const L = lighting.setTheme(d);
     mats.light.emissiveIntensity = 0.35 + L.lit * 2.6;
     mats.shade.emissiveIntensity = L.lit * 0.45;
-    mats.glass.opacity = d ? 0.28 : 0.56; // clearer at dusk, so lit interiors read through the glazing
-    mats.interior.emissiveIntensity = L.lit * 0.67; // warm bounce from the room lights on walls and ceilings
+    mats.strip.emissiveIntensity = d ? 3.8 : .22;
+    mats.glass.opacity = d ? .37 : .57; // clearer at dusk, so lit interiors read through the glazing
+    mats.interior.emissiveIntensity = L.lit * 0.39; // warm bounce from the room lights on walls and ceilings
     mats.water.emissiveIntensity = L.lit * 0.5;
     placeSun();
   }
@@ -203,6 +231,7 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
   stage.addEventListener('pointermove', (e) => {
     if (!drag) return;
     invalidate();
+    if (preset) choose(null);
     cam.theta -= (e.clientX - drag.x) * 0.006;
     cam.phi = clamp(cam.phi + (e.clientY - drag.y) * 0.005, 0.04, 1.45);
     drag.x = e.clientX;
@@ -224,8 +253,9 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
   function zoom(f) {
     invalidate();
     flight = null;
-    const base = models[state.building].view.dist * fit();
-    cam.dist = clamp(cam.dist * f, base * 0.25, base * 2.2);
+    const base = models[state.building].view.dist;
+    if (preset) choose(null);
+    cam.dist = clamp(cam.dist * f, base * 0.195, base * 2.7);
     lastInteract = elapsed;
   }
 
@@ -280,9 +310,9 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
   let raf = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const dt = Math.min(clock.getDelta(), 0.135);
     elapsed += dt;
-    if (reducedMotion && !dirty && !flight && state.explode === state.explodeTarget) return;
+    if ((reducedMotion || (preset && preset !== 'overview')) && !dirty && !flight && state.explode === state.explodeTarget) return;
     dirty = false;
     if (state.explode !== state.explodeTarget) {
       const step = reducedMotion ? 1 : dt / 0.9;
@@ -297,7 +327,7 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
       cam.theta = flight.from.theta + (((flight.to.theta - flight.from.theta + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * k;
       cam.phi = lerp(flight.from.phi, flight.to.phi, k);
       if (k >= 1) flight = null;
-    } else if (!reducedMotion && !drag && elapsed - lastInteract > 8) {
+    } else if (!reducedMotion && preset === 'overview' && !drag && elapsed - lastInteract > 14) {
       cam.theta += dt * 0.022;
     }
     if (!reducedMotion && M.water.normalMap) {
@@ -343,6 +373,7 @@ export function createBuildingViewer({ canvas, stage, labelsEl, dark = true, red
       applyLayers();
     },
     setExplode(on) {
+      choose('overview');
       state.explodeTarget = on ? 1 : 0;
       flyTo(frameView(models[state.building]));
     },

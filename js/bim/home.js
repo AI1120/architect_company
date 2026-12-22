@@ -6,6 +6,7 @@
 // Floors in the kit: 0 ground floor; 1 level 1 (its I-joist floor, the ground-floor ceiling and the planted roof of
 // the one-story wing); 2 roof (roof framing, the level 1 ceiling, the PV array). Each floor carries everything from
 // its own floor structure up to the underside of the next, so the floors pull apart cleanly.
+import { plant, planter } from '../studio-detail.js';
 import * as THREE from '../lib/three.js';
 import { SOFA, BED, TABLE, CHAIR, STOOL, WC, LOUNGER } from '../bim.js';
 
@@ -240,8 +241,6 @@ export default function buildHome({ k, site, M }) {
   k.box(-1, X, 'bark', -0.55, 0, -1.6, 0.7, 0.03, 0);
   k.box(-1, X, 'bark', 12.0, 0, -1.75, 26.0, 0.03, -0.95);
   k.box(-1, X, 'bark', -0.6, 0, 7.6, 0.0, 0.03, 9.6);
-  site.shrubRow(3.5, -0.85, 11.5, -0.85, 0.8, 0.46);
-  site.shrubRow(12.4, -1.35, 25.6, -1.35, 0.75, 0.36);
   for (const [x, z, s] of [[-0.25, -0.5, 0.6], [0.35, -1.25, 0.45], [-0.3, -1.3, 0.4]]) site.shrub(x, z, s);
   site.palm(0.2, -0.75, 0.4, 3);
   // Clipped hedges on the side and rear lot lines (the pool barrier is the glass fence inside them).
@@ -344,7 +343,7 @@ export default function buildHome({ k, site, M }) {
   for (const [dx, dz, r] of [[-0.6, -0.72, 180], [0, -0.72, 180], [0.6, -0.72, 180], [-0.6, 0.72, 0], [0, 0.72, 0], [0.6, 0.72, 0]]) k.piece(-1, X, CHAIR, 14.4 + dx, TY, 6.2 + dz, r);
   for (const x of [20.2, 21.3, 23.7, 24.8]) k.piece(-1, X, LOUNGER, x, TY, 7.4, 0);
   k.cyl(-1, X, 'metal', 22.5, TY, 7.4, 0.025, 2.4);
-  k.cyl(-1, X, 'fabric', 22.5, TY + 2.15, 7.4, 1.4, 0.3, 'cone');
+  k.cyl(-1, X, 'linen', 22.5, TY + 2.15, 7.4, 1.4, 0.3, 'cone');
   k.box(-1, X, 'stone', 12.3, TY, 8.7, 15.2, TY + 0.9, 9.35);
   k.box(-1, X, 'metal', 13.2, TY + 0.9, 8.8, 14.2, TY + 1.0, 9.25);
   // Pool equipment pad behind the terrace, screened by the hedge corner (the heat pump condenser is on the roof).
@@ -599,7 +598,7 @@ export default function buildHome({ k, site, M }) {
   // Vertical cedar screens stand clear of the stucco piers between the bedroom windows.
   for (const [a, b] of [[3.0, 3.63], [6.96, 7.73], [11.07, 11.94], [15.55, 16.02]]) {
     for (const y of [L1 + 0.52, L1 + 2.48]) k.box(1, A, 'mullion', a, y, -0.17, b, y + 0.04, -0.1);
-    for (let x = a; x < b - 0.04; x += 0.108) k.box(1, A, 'wood', x, L1 + 0.48, -0.295, x + 0.055, L1 + 2.55, -0.17);
+    for (let x = a; x < b - 0.04; x += 0.108) k.box(1, A, 'cedar', x, L1 + 0.01, -0.365, x + 0.057, T1 - .088, -0.17);
   }
   k.box(1, A, 'mullion', 2.9, SB, -0.118, 16.1, SB + 0.045, -0.1);
   k.box(1, A, 'mullion', 16.1, SB, -0.1, 16.118, SB + 0.045, 9.1);
@@ -617,7 +616,7 @@ export default function buildHome({ k, site, M }) {
   for (const z of [0.75, 2.95, 5.15]) for (const y of [L1 + 0.15, L1 + 0.85]) k.box(1, A, 'metal', 16.08, y - 0.03, z - 0.03, 16.12, y + 0.03, z + 0.03);
   // Timber soffit under the cantilever with recessed downlights.
   k.box(1, A, 'timber', 12.0, SB, 0.095, 15.905, SB + 0.03, 8.905);
-  for (const x of [13.0, 14.9]) for (const z of [1.5, 4.5, 7.5]) k.cyl(1, A, 'light', x, SB - 0.006, z, 0.09, 0.008);
+
   // Ground-floor ceiling, hung from the level 1 joists, with a soffit along the supply trunk; porch soffit.
   k.box(1, A, 'interior', 3.25, T0 - 0.03, 0.25, 11.75, T0, 7.85);
   k.box(1, A, 'interior', 3.25, T0 - 0.03, 7.85, 4.1, T0, 8.75);
@@ -911,11 +910,95 @@ export default function buildHome({ k, site, M }) {
   for (const z of [10.6, 11.0]) k.run(-1, P, 'plumb', [[23.4, -0.2, z], [23.4, 0.3, z], [25.0, 0.3, z]], 0.03);
   k.box(-1, P, 'elec', 23.45, 0.1, 11.15, 23.75, 1.3, 11.25);
 
+  // A deep, light-coloured surround shades the bedrooms. The cedar lining returns
+  // around the pool corner, with the sun screen kept clear of the sliding doors.
+  const front = (f, m, x0, x1, a, b, depth, edge = -.1) =>
+    k.box(f, A, m, x0, a, edge - depth, x1, b, edge);
+  const east = (f, m, z0, z1, a, b, depth, edge = 16.1) =>
+    k.box(f, A, m, edge, a, z0, edge + depth, b, z1);
+  for (const [f, y, h, d] of [[1, SB, .31, .68], [2, T1, .34, .95]]) {
+    front(f, 'porcelain', 2.63, 16.1 + d, y, y + h, d);
+    east(f, 'porcelain', -.1, 9.34, y, y + h, d);
+    const bandY = f === 1 ? y + h : y - .052;
+    front(f, 'patina', 2.84, 16.06 + d, bandY, bandY + .051, d - .045);
+    east(f, 'patina', -.1, 9.18, bandY, bandY + .051, d - .045);
+  }
+  front(2, 'cedar', 2.9, 16.92, T1 - .081, T1 - .052, .84);
+  east(2, 'cedar', -.1, 8.94, T1 - .081, T1 - .052, .84);
+  front(2, 'strip', 3.42, 16.38, T1 - .092, T1 - .081, .031, -.765);
+  east(2, 'strip', -.765, 8.54, T1 - .092, T1 - .081, .031, 16.765);
+  front(1, 'limestone', 2.63, 3.03, SB + .31, T1, .68);
+  east(1, 'limestone', 8.66, 9.34, SB + .31, T1, .68);
+  // Vertical screens on a bronze subframe. Densest in front of the bath.
+  for (const [z0,z1] of [[-.37,.54],[5.48,6.47],[8.25,8.66]]) {
+    for (const y of [L1 + .05,T1 - .18]) east(1, 'patina', z0, z1, y, y + .045, .18);
+    for (let z = z0; z < z1 - .04; z += .117)
+      east(1, 'cedar', z, z + .055, L1, T1 - .09, .29, 16.28);
+  }
+  for (const [a, b] of [[3.06, 6.86], [10.96, 15.91]]) {
+    front(1, 'basalt', a, b, L1, L1 + .32, .37, -.38);
+    front(1, 'bronze', a, b, L1 + .3, L1 + .322, .024, -.75);
+    for (let x = a + .18; x < b - .06; x += .225) {
+      plant(k, 1, x, L1 + .315, -.59, .29 + .12 * Math.sin(x * 8), x % .6 < .24 ? 'grass' : 'broad');
+    }
+  }
+  // Stone-lined entry, floating canopy with a timber soffit and recessed light.
+  front(0, 'limestone', 3.09, 3.57, .26, 3.08, .28, 0);
+  front(0, 'limestone', 7.43, 8.15, .26, 3.08, .19, 0);
+  front(0, 'limestone', 11.47, 11.98, .26, 3.08, .19, 0);
+  front(0, 'patina', .14, 3.48, 2.89, 3.055, 1.84, 0);
+  front(0, 'cedar', .21, 3.4, 2.864, 2.89, 1.78, 0);
+  front(0, 'strip', .39, 3.23, 2.85, 2.864, .035, -1.57);
+  for (const x of [3.34,7.79,11.73]) {
+    front(0, 'patina', x - .048, x + .048, 1.55, 2.18, .17, -.19);
+    front(0, 'strip', x - .018, x + .018, 1.58, 2.15, .015, -.36);
+  }
+  // Slatted outdoor ceiling and a stone return at the outdoor kitchen.
+  for (let z = .2; z < 8.9; z += .135) k.box(1, A, 'cedar', 12.06, SB - .035, z, 16.69, SB, z + .084);
+  for (const x of [12.7,15.56]) k.box(1, A, 'strip', x, SB - .048, .36, x + .038, SB - .035, 8.64);
+  for (const x of [13,14.9]) for (const z of [1.5,4.5,7.5]) k.cyl(1, A, 'light', x, SB - .049, z, .078, .025);
+  k.box(0, A, 'limestone', 12.06, TY, 8.83, 15.63, SB - .05, 9.21);
+  k.box(0, A, 'patina', 12.24, 1.91, 8.55, 15.36, 1.97, 8.83);
+  k.box(0, A, 'strip', 12.34, 1.895, 8.63, 15.26, 1.91, 8.67);
+  for (let x = 12.4; x < 15; x += .52) k.box(-1, X, 'cedar', x, .39, 8.66, x + .5, 1.12, 8.7);
+  for (const [x,z,r] of [[15.75,.15,.34],[16.13,.61,.21],[16.33,8.81,.43],[19.45,8.66,.36]]) planter(k,-1,x,TY,z,r,X);
+  // Outdoor cushions, cantilevered chaise backs and umbrella ribs.
+  for (const z of [1.68,2.47,3.14]) k.tilted(-1,X,'linen',12.89,1,z,.36,.41,.43,.13);
+  for (const x of [20.2,21.3,23.7,24.8]) {
+    k.tilted(-1,X,'linen', x,TY + .56,8.05,.62,.095,.75,-.61);
+    k.tilted(-1,X,'fabric', x,TY + .73,8.21,.53,.095,.25,-.61);
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI * i / 5;
+    k.pipe(-1, X, 'bronze', [22.5,TY + 2.42,7.4], [22.5 + 1.37 * Math.sin(a),TY + 2.14,7.4 + 1.37 * Math.cos(a)], .013);
+  }
+  // Stagger plants rather than repeating a single hedge along the entire street.
+  for (let x = 3.1; x < 26; x += .26) {
+    const s = .45 + .15 * Math.cos(x * 4.2) + .12 * Math.sin(x * 8);
+    plant(k,-1,x,.028,-1.45 + .126 * Math.sin(x * 12),s,'grass',X);
+    if (x < 11.98) plant(k,-1,x,.03,-.61 + .22 * Math.cos(x * 7),s * 1.56,'broad',X);
+    if (x > 12) plant(k,-1,x,.03,-1.16 + .08 * Math.cos(x * 7),.36 + s * .72,'broad',X);
+  }
+  for (let x = 16.35; x < 25.9; x += .44) plant(k,-1,x,.015,10.06,.84 + .25 * Math.cos(x * 31),'broad',X);
+  for (let z = 0; z < 9.6; z += .4) plant(k,-1,25.94,.32,z,.65 + .36 * Math.sin(z * 4),'broad',X);
+  // Low planters frame the street without blocking the terrace view.
+  for (const x of [3.8, 17.4]) {
+    k.box(-1,X,'limestone',x,0,-5.51,x + 4.5,.46,-4.64);
+    k.box(-1,X,'basalt',x + .07,.46,-5.44,x + 4.43,.5,-4.71);
+    for (let j = 0; j < 10; j++) plant(k,-1,x + .22 + j * .45,.49,-5.08,.45 + .18 * Math.cos(j * 4),'broad',X);
+    k.box(-1,X,'strip',x + .18,.13,-5.52,x + 4.32,.16,-5.51);
+  }
+
   // ---- Callouts ----
   return {
     kit: k,
     center: new THREE.Vector3(9, 3.4, 4.5),
-    view: { dist: 28, theta: 2.36, phi: 0.135, y: 3.3 },
+    view: { dist: 25.8, theta: 2.47, phi: .125, y: 3.35, x: 1.15 },
+    views: {
+      detail: { dist: 14.6, theta: 1.99, phi: .101, x: 5.1, y: 2.96, z: -.4 },
+      entry: { dist: 13.3, theta: 2.95, phi: .044, x: -6.88, y: 2.28, z: -4.65 },
+      aerial: { dist: 36, theta: 2.83, phi: .9, x: 1.47, y: 2.12, z: -.55 },
+    },
     gap: 2.9,
     R: 26,
     labels: [
@@ -925,6 +1008,7 @@ export default function buildHome({ k, site, M }) {
       { text: '8.4 kW solar array', layer: 'mep', f: 2, pos: [12.5, RF + 0.55, 1.75] },
       { text: 'Air handler', layer: 'mep', f: 0, pos: [2.62, 1.0 + G, 6.4] },
       { text: 'EV charger', layer: 'mep', f: 0, pos: [-0.1, 0.9, 3.6] },
+      { text: 'Cedar screen', layer: 'arch', f: 1, pos: [11.5, 5.3, -.33] },
       { text: 'Impact-rated glass', layer: 'arch', f: 1, pos: [16.1, L1 + 1.9, 2.95] },
       { text: 'Green roof', layer: 'arch', f: 1, pos: [1.4, GR + 0.15, 1.2] },
     ],

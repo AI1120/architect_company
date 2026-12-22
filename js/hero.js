@@ -4,7 +4,12 @@
 import * as THREE from './lib/three.js';
 import { fbm, mulberry32, clamp, lerp, smoothstep, easeInOutCubic } from './noise.js';
 import { ARCHETYPES, pickWeighted } from './buildings.js';
-import { TEX, worldMapped, makeEnvironment } from './materials.js';
+import { TEX, worldMapped } from './materials.js';
+import { createMaterials as landscapeMaterials } from './scene-kit.js';
+import { modelRenderer } from './model-renderer.js';
+import { createLighting } from './sky.js';
+import { finishes, facade } from './studio-detail.js';
+import { constructionSite, towerSkin } from './construction-site.js';
 import { Kit, archWall, frameWall, wBeam, wColumn, createMaterials, paintMaterials } from './bim.js';
 
 const LAND_Y = 2.5;
@@ -17,70 +22,26 @@ const LAYER_ENV = 1;
 const LAYER_BP = 2;
 const MASK_BUILT = (1 << 0) | (1 << LAYER_ENV);
 
-const BUILD_SECONDS = 11;
+const BUILD_SECONDS = 28;
 
 const PALETTE = {
   day: {
-    skyTop: '#4a82bf', skyHorizon: '#d6e3eb', skyGlow: '#fff1d6', sun: '#fff4e2',
-    fog: '#c7d6e0', hemiSky: '#dce9ff', hemiGround: '#6f6c5f', hemiI: 1.1, sunI: 2.6, exposure: 0.95,
+    skyTop: '#4a82bf', skyHorizon: '#d6e3eb', sun: '#fff4e2',
     waterDeep: '#1a4960', waterShallow: '#3a7690', waterSky: '#b6cfdf', glow: '#ffd27a',
-    land: '#7d8866', tree: '#3c5637', treeLight: '#5b7a45', trunk: '#5a4636', building: '#a6b1bc', windowLit: '#ffd9a0',
-    mountainNear: '#97abbb', mountainFar: '#b1c3d0', bpBg: '#e9f1f6', bpLine: '#1d6ea8',
+    land: '#7d8866', windowLit: '#ffd9a0',
+    bpBg: '#e9f1f6', bpLine: '#1d6ea8',
     markWhite: '#f2f2ee', markYellow: '#e8b923', steelDark: '#4a4f57', rail: '#c9ced4', carGlass: '#1c2733',
-    hull: '#2b3440', white: '#f1f2f0', sail: '#fbfaf5', crane: '#e9b21f',
-    sunDir: [-0.45, 0.62, 0.64],
+    hull: '#2b3440', white: '#f1f2f0', sail: '#fbfaf5',
   },
   night: {
-    skyTop: '#02050c', skyHorizon: '#192842', skyGlow: '#3d355c', sun: '#cbd9ff',
-    fog: '#0c1322', hemiSky: '#2c3f62', hemiGround: '#050608', hemiI: 0.5, sunI: 0.45, exposure: 1.12,
+    skyTop: '#02050c', skyHorizon: '#192842', sun: '#cbd9ff',
     waterDeep: '#03070d', waterShallow: '#0a1627', waterSky: '#1b2a46', glow: '#ffc56b',
-    land: '#151a1c', tree: '#0b120e', treeLight: '#101a12', trunk: '#1a1512', building: '#141b26', windowLit: '#ffcf8a',
-    mountainNear: '#0f1726', mountainFar: '#131d2e', bpBg: '#06131f', bpLine: '#4cc0ee',
+    land: '#151a1c', windowLit: '#ffcf8a',
+    bpBg: '#06131f', bpLine: '#4cc0ee',
     markWhite: '#8d9298', markYellow: '#7d6a2e', steelDark: '#2a2e34', rail: '#7d848c', carGlass: '#0b0f15',
-    hull: '#12161c', white: '#8a9099', sail: '#9ca3ad', crane: '#8c6d1c',
-    sunDir: [0.95, 0.13, -0.27],
+    hull: '#12161c', white: '#8a9099', sail: '#9ca3ad',
   },
 };
-
-const SKY_VS = /* glsl */ `
-varying vec3 vDir;
-void main() {
-  vDir = position;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-
-const SKY_FS = /* glsl */ `
-uniform vec3 uTop;
-uniform vec3 uHorizon;
-uniform vec3 uGlow;
-uniform vec3 uSunColor;
-uniform vec3 uSunDir;
-uniform float uNight;
-uniform float uTime;
-varying vec3 vDir;
-float hash13(vec3 p) {
-  p = fract(p * 0.1031);
-  p += dot(p, p.zyx + 31.32);
-  return fract((p.x + p.y) * p.z);
-}
-void main() {
-  vec3 d = normalize(vDir);
-  float h = d.y;
-  vec3 col = mix(uHorizon, uTop, pow(smoothstep(-0.05, 0.55, h), 0.7));
-  col = mix(col, uHorizon * 0.7, smoothstep(0.0, -0.25, h));
-  float sd = max(dot(d, normalize(uSunDir)), 0.0);
-  col += uGlow * pow(sd, 5.0) * 0.55;
-  col += uSunColor * pow(sd, 380.0) * 0.7;
-  col += uSunColor * smoothstep(0.99955, 0.9998, sd) * 1.6;
-  vec3 sp = d * 420.0;
-  float s = hash13(floor(sp));
-  float star = step(0.9925, s) * smoothstep(0.32, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.03, 0.3, h);
-  star *= 0.55 + 0.45 * sin(uTime * (1.0 + s * 3.0) + s * 40.0);
-  col += vec3(star) * uNight * 1.3;
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
 
 const WATER_VS = /* glsl */ `
 varying vec3 vWorld;
@@ -193,6 +154,7 @@ varying float vRadius;
 varying float vTop;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
+  if (length(cameraPosition - vWorld) > uFogFar*.92) discard;
   vec3 n = normalize(vN);
   vec3 v = normalize(cameraPosition - vWorld);
   float type = floor(vStyle.x + 0.5);
@@ -266,8 +228,8 @@ void main() {
     float g = mix(ax, gx, aa.x) * mix(ay, gy, aa.y);
 
     bool home = type == 1.0 || type == 2.0;
-    vec3 tint = home ? vec3(0.16, 0.2, 0.25) : base * 0.55;
-    vec3 dayGlass = mix(tint, skyRef, 0.35 + 0.5 * fres) + uSunColor * pow(max(dot(r, sunDir), 0.0), 60.0) * 0.5;
+    vec3 tint = home ? vec3(.048,.067,.08) : base * .20;
+    vec3 dayGlass = mix(tint, skyRef, 0.12 + 0.48 * fres) + uSunColor * pow(max(dot(r, sunDir), 0.0), 60.0) * 0.5;
     // Offices light whole floors in zones of six bays; homes light unit by unit, mostly warm.
     float zoneW = home ? 1.0 : 6.0;
     vec2 zid = vec2(floor(id.x / zoneW), id.y);
@@ -275,12 +237,12 @@ void main() {
     vec3 cool = vec3(0.82, 0.9, 1.0);
     float warmShare = home ? 0.85 : 0.2;
     float lit = mix(litShare, step(1.0 - litShare, h21(zid + seed * 31.7)), la);
-    vec3 litCol = mix(cool, uLit, step(1.0 - warmShare, h21(zid * 1.7 + seed))) * (0.45 + 0.5 * h21(zid * 2.3 + seed * 5.0));
+    vec3 litCol = mix(cool, uLit, step(1.0 - warmShare, h21(zid * 1.7 + seed))) * (0.12 + 0.29 * h21(zid * 2.3 + seed * 5.0));
     litCol = mix(mix(cool, uLit, warmShare) * 0.7, litCol, la);
     if (type == 4.0 && y < 6.0) { lit = 1.0; litCol = uLit * 1.2; }
     vec3 darkGlass = vec3(0.015, 0.022, 0.04) + skyRef * 0.2;
     vec3 glass = mix(dayGlass, mix(darkGlass, litCol, lit), uNight);
-    col = mix(solid * light, glass, g);
+    col = mix(solid * light, glass, g) * (.68 + .20 * h21(id+seed));
 
     if (crown > 0.5) {
       float band = smoothstep(4.0, 0.6, vTop - vWorld.y);
@@ -300,7 +262,6 @@ function prepPalette(src) {
   const out = {};
   for (const [k, v] of Object.entries(src)) {
     if (typeof v === 'string') out[k] = new THREE.Color(v);
-    else if (Array.isArray(v)) out[k] = new THREE.Vector3(...v).normalize();
     else out[k] = v;
   }
   return out;
@@ -408,25 +369,18 @@ function buildTower(k) {
     for (let x = 3; x < 40; x += 4.2) for (const z of [-10.5, -6.8, 6.8, 10.5]) k.box(f, 'mep', 'light', x - 0.7, top - 0.66, z - 0.08, x + 0.7, top - 0.62, z + 0.08);
 
     // ---- Architecture: curtain wall with fins, spandrels, ceilings, interiors ----
-    const g1 = up - 0.95;
-    const faces = [
-      ['x', fp.z1 + 0.25, fp.x0, fp.x1, 1],
-      ['x', fp.z0 - 0.25, fp.x0, fp.x1, 0],
-      ['z', fp.x0 - 0.25, fp.z0, fp.z1, 1],
-      ['z', fp.x1 + 0.25, fp.z0, fp.z1, 0],
-    ];
-    for (const [axis, c, a0, a1, fins] of faces) {
-      const B = (m, s0, s1, b0, b1, t0, t1) => (axis === 'x' ? k.box(f, 'arch', m, s0, b0, c + t0, s1, b1, c + t1) : k.box(f, 'arch', m, c + t0, b0, s0, c + t1, b1, s1));
-      const out = c > 0 ? 1 : -1;
-      B('glass', a0, a1, y, g1, -0.02, 0.02);
-      B('spandrel', a0 - 0.3, a1 + 0.3, g1, up, -0.06, 0.06);
-      for (let s = a0; s <= a1 + 1e-6; s += 1.4) B('mullion', s - 0.04, s + 0.04, y, up, Math.min(0, out * 0.22), Math.max(0, out * 0.22));
-      B('mullion', a0, a1, y + 0.9, y + 0.96, Math.min(0, out * 0.15), Math.max(0, out * 0.15));
-      if (fins && !podium) for (let s = a0 + 1.4; s < a1; s += 2.8) B('metal', s - 0.06, s + 0.06, y, up, Math.min(0, out * 0.8), Math.max(0, out * 0.8));
-    }
+    towerSkin(k, f, fp, y, up, NF);
     k.box(f, 'arch', 'glow', fp.x0 + 0.4, up - 0.96, fp.z0 + 0.4, fp.x1 - 0.4, up - 0.94, fp.z1 - 0.4);
     if (f === 0) {
-      k.box(0, 'arch', 'metal', 4, 4.6 + LAND_Y, POD.z1 + 0.3, 38, 4.9 + LAND_Y, POD.z1 + 4.2);
+      k.box(0,'arch','patina',10,y+3.52,20.32,32,y+3.87,26);
+      k.box(0,'arch','cedar',10.1,y+3.46,20.32,31.9,y+3.52,25.9);
+      for(const x of [11.2,30.8]) k.cyl(0,'arch','limestone',x,y-.23,25.2,.24,3.7);
+      for(const x of [12,18,24,30]) k.box(0,'arch','strip',x,y+3.43,20.68,x+.095,y+3.46,25.53);
+      for (const x of [16.4,21,25.6]) {
+        k.cyl(0,'arch','glass',x,y,20.34,1.31,2.86);
+        k.cyl(0,'arch','patina',x,y+2.86,20.34,1.35,.23);
+        k.cyl(0,'arch','metal',x,y,20.34,.085,2.86);
+      }
       k.box(0, 'arch', 'wood', 14, y, 6, 22, y + 1.1, 7.2);
       k.box(0, 'arch', 'stone', 13.9, y + 1.1, 5.95, 22.1, y + 1.15, 7.25);
     } else if (f === 1) {
@@ -448,8 +402,7 @@ function buildTower(k) {
       for (let x = -3; x < 46; x += 7) {
         k.box(2, 'arch', 'concrete', x, y, 16.6, x + 4, y + 0.7, 18.4);
         k.box(2, 'arch', 'green', x + 0.1, y + 0.7, 16.7, x + 3.9, y + 0.8, 18.3);
-        k.ball(2, 'arch', 'leaf', x + 2, y + 2.2, 17.5, 1.3, 1.5, 1.2);
-      }
+        }
       k.box(2, 'arch', 'glass', POD.x0 - 0.2, y, POD.z0, POD.x0 - 0.1, y + 1.1, POD.z1);
       k.box(2, 'arch', 'glass', POD.x0, y, POD.z1 + 0.1, POD.x1, y + 1.1, POD.z1 + 0.2);
     }
@@ -461,7 +414,8 @@ function buildTower(k) {
     k.box(NF, 'arch', 'spandrel', x0, r, z0, x1, r + 1.2, z1);
   }
   for (const [x0, z0, x1, z1] of [[6, 9.6, 36, 9.9], [6, -9.9, 36, -9.6], [6, -9.6, 6.3, 9.6], [35.7, -9.6, 36, 9.6]]) {
-    k.box(NF, 'arch', 'metal', x0, r, z0, x1, r + 4.2, z1);
+    k.box(NF, 'arch', 'patina', x0, r, z0, x1, r + 4.2, z1);
+    for (let i=0;i<13;i++) k.box(NF,'arch','bronze',x0-.055,r+.33*i,z0-.055,x1+.055,r+.33*i+.085,z1+.055);
     k.box(NF, 'arch', 'light', x0, r + 4.2, z0, x1, r + 4.35, z1);
   }
   k.box(NF, 'struct', 'concrete', CORE.x0, r, CORE.z0, CORE.x1, r + 4.6, CORE.z1);
@@ -564,23 +518,18 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
 
   const P = { day: prepPalette(PALETTE.day), night: prepPalette(PALETTE.night) };
   const scene = new THREE.Scene();
-  const fog = new THREE.Fog(0x000000, 600, 4200);
+  let dirty = true;
+  const invalidate = () => { dirty = true; };
+  canvas.addEventListener('webglcontextrestored', invalidate);
+  const landscape = landscapeMaterials();
+  const lighting = createLighting(renderer,scene,landscape,invalidate);
+  lighting.sky.layers.set(LAYER_ENV);
+  const fog = scene.fog;
   const bpFog = new THREE.Fog(0x000000, 400, 2600);
   const bpBackground = new THREE.Color();
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(38, 1, 1, 12000);
-
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
-  const sun = new THREE.DirectionalLight(0xffffff, 2);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 50, far: 1000 });
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.2;
-  sun.target.position.set(70, 0, 10);
-  scene.add(hemi, sun, sun.target);
-  const envDay = makeEnvironment(renderer, { top: '#5d8fc6', horizon: '#dfe8ee', ground: '#5f6a55', panel: 0, sunDir: new THREE.Vector3(-0.45, 0.62, 0.64), sun: 8 });
-  const envNight = makeEnvironment(renderer, { top: '#05080f', horizon: '#1a2740', ground: '#07090c', panel: 0 });
+  const paintSite = small ? () => renderer.render(scene,camera) : modelRenderer(renderer,scene,camera,landscape.water);
 
   const sunDir = new THREE.Vector3();
   const shared = {
@@ -601,9 +550,6 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   // ---------- Materials ----------
   const mat = {
     land: new THREE.MeshStandardMaterial({ roughness: 1 }),
-    tree: new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }),
-    treeLight: new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }),
-    trunk: new THREE.MeshStandardMaterial({ roughness: 1 }),
     car: new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0.45 }),
     carGlass: new THREE.MeshStandardMaterial({ roughness: 0.08, metalness: 0.6 }),
     markWhite: new THREE.MeshStandardMaterial({ roughness: 0.6 }),
@@ -613,20 +559,50 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     hull: new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.2 }),
     white: new THREE.MeshStandardMaterial({ roughness: 0.5 }),
     sail: new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }),
-    crane: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }),
-    mountainNear: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
-    mountainFar: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
   };
   worldMapped(mat.land, TEX.grass(), 40);
-  worldMapped(mat.tree, TEX.leaf(), 5);
-  worldMapped(mat.treeLight, TEX.leaf(), 5);
   worldMapped(mat.white, TEX.render(), 4);
   // Building materials shared with the Building design viewer.
   const km = createMaterials();
   paintMaterials(km, 'light');
   km.glow = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.9, emissive: new THREE.Color('#fff0d8'), emissiveIntensity: 0 });
   km.osb.color.set('#c9a06a');
-  const wireMat = new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, opacity: 0.55, fog: true, depthWrite: false });
+  Object.assign(km, finishes(), { glass:facade(), shade:worldMapped(new THREE.MeshStandardMaterial({
+    color:'#beb5a3',emissive:'#ffd8a6',roughness:.87 }),TEX.fabric(),.95) });
+  km.spandrel.color.set('#304657');
+  km.steel.color.set('#9f5030');
+  km.concrete.color.set('#bab9b2');
+  km.mullion.color.set('#243039');
+  km.paving.color.set('#afa899');
+  // Hidden-line style with the same instance transforms as the fully assembled model.
+  const designMat = new THREE.ShaderMaterial({
+    uniforms:{ paper:{value:bpBackground}, ink:{value:new THREE.Color()} },
+    vertexShader:`
+      varying vec2 panelUV;
+      varying float tint;
+      void main() {
+        vec4 p=vec4(position,1.);
+        vec3 n=normal;
+        #ifdef USE_INSTANCING
+          p=instanceMatrix*p;
+          n=normalize(mat3(instanceMatrix)*n);
+        #endif
+        tint=.17-.11*dot(n,normalize(vec3(-.28,.8,.34)));
+        panelUV=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*p;
+      }`,
+    fragmentShader:`
+      uniform vec3 paper, ink;
+      varying vec2 panelUV;
+      varying float tint;
+      void main(){
+        vec2 width=max(fwidth(panelUV),vec2(.00001));
+        vec2 dist=min(panelUV,1.-panelUV)/width;
+        float line=1.-smoothstep(.05,1.08,min(dist.x,dist.y));
+        gl_FragColor=vec4(mix(paper,ink,mix(tint,.86,line)),1.);
+        #include <colorspace_fragment>
+      }`,
+  });
   const glowMap = glowTexture();
 
   function addEnv(obj) {
@@ -645,20 +621,15 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     return shadowy(mesh);
   }
 
-  // ---------- Sky, water, distant ridges ----------
+  // ---------- Sky uniforms for water and distant buildings ----------
   const skyU = {
     uTop: { value: new THREE.Color() },
     uHorizon: { value: new THREE.Color() },
-    uGlow: { value: new THREE.Color() },
     uSunColor: { value: new THREE.Color() },
     uSunDir: shared.uSunDir,
     uNight: shared.uNight,
     uTime: shared.uTime,
   };
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: false }));
-  sky.renderOrder = -10;
-  sky.frustumCulled = false;
-  addEnv(sky);
   const waterU = {
     uDeep: { value: new THREE.Color() },
     uShallow: { value: new THREE.Color() },
@@ -671,29 +642,6 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   const water = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), new THREE.ShaderMaterial({ uniforms: waterU, vertexShader: WATER_VS, fragmentShader: WATER_FS }));
   water.rotation.x = -Math.PI / 2;
   addEnv(water);
-  function ridge(radius, base, amp, seed, material) {
-    const N = 256;
-    const pos = [];
-    const idx = [];
-    for (let i = 0; i <= N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      const n = fbm(Math.cos(a) * 3 + seed, Math.sin(a) * 3 + seed, 5);
-      pos.push(Math.cos(a) * radius, -60, Math.sin(a) * radius, Math.cos(a) * radius, base + amp * Math.pow(n, 1.6) * 1.8, Math.sin(a) * radius);
-      if (i < N) {
-        const k = i * 2;
-        idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    const m = new THREE.Mesh(g, material);
-    m.frustumCulled = false;
-    addEnv(m);
-  }
-  ridge(2800, 40, 240, 3.1, mat.mountainNear);
-  ridge(3700, 60, 420, 7.7, mat.mountainFar);
-
   // ---------- Land north of the shoreline ----------
   {
     const shape = new THREE.Shape();
@@ -729,7 +677,9 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   }
   flat(km.paving, -17.5, -100, 49.5, 64, 0.08);
   site.add(box(900, 1.05, 0.08, 0, LAND_Y + 1.1, SHORE - 1.0, mat.rail));
-  for (let x = -440; x <= 440; x += 2.5) site.add(box(0.06, 1.1, 0.06, x, LAND_Y + 0.6, SHORE - 1.0, mat.rail));
+  const rail = new Kit();
+  for (let x = -440; x <= 440; x += 2.5) rail.box(-1,'site','metal',x,LAND_Y,SHORE-1.03,x+.06,LAND_Y+1.16,SHORE-.97);
+  site.add(rail.build(km).root);
   // Plaza: fountain, benches, bike racks in front of the podium
   flat(km.stone, 6, 34, 30, 46, 0.3);
   flat(km.water, 6.6, 34.6, 29.4, 45.4, 0.04, LAND_Y + 0.3);
@@ -750,8 +700,8 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   cityRoundMat.extensions.derivatives = true;
   const beaconPos = [];
   const clusters = [
-    { kind: 'cbd', x: 620, z: -1350, s: 460, w: 0.45 },
-    { kind: 'north', x: -480, z: -1150, s: 430, w: 0.3 },
+    { kind: 'cbd', x: 320, z: -420, s: 260, w: 0.45 },
+    { kind: 'north', x: -264, z: -420, s: 220, w: 0.3 },
     { kind: 'water', x: 260, z: -220, s: 300, w: 0.25 },
   ];
   {
@@ -773,13 +723,22 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
       used.add(key);
       return true;
     };
-    const cx = Math.round(620 / GRID);
-    const cz = Math.round(-1350 / GRID);
+    const cx = Math.round(320 / GRID);
+    const cz = Math.round(-420 / GRID);
     [[0, 0, 'taper', 230], [1, -1, 'round', 170], [-1, 1, 'office', 190], [1, 1, 'office', 150]].forEach(([dx, dz, a, H]) => {
       claim(cx + dx, cz + dz);
       build(a, (cx + dx) * GRID, (cz + dz) * GRID, H);
     });
-    const lots = small ? 200 : 330;
+    // Lower mixed-use blocks at the water, a few taller buildings farther inland.
+    // Keep the foreground clear for the four houses, plaza and tower.
+    for (let gz=-7;gz<=0;gz++) for(let gx=-4;gx<=9;gx++) {
+      if (gz===0 && gx<4 || gz===-1 && gx<4 || !claim(gx,gz)) continue;
+      const h=rnd(), near=gz>=-2;
+      const arche = h<.25 ? 'terrace' : h<.63 ? 'block' : h<.87 ? 'residential' : 'office';
+      const height = near ? 9+rnd()*17 : (arche==='office' ? 45+rnd()*63 : 14+rnd()*32);
+      if (rnd()>.13) build(arche,gx*GRID,gz*GRID,height);
+    }
+    const lots = small ? 85 : 145;
     let placed = 0;
     let guard = 0;
     while (placed < lots && guard++ < 30000) {
@@ -791,7 +750,7 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
       const gz = Math.round(z / GRID);
       const lx = gx * GRID;
       const lz = gz * GRID;
-      if (Math.hypot(x, z) > 2600) continue;
+      if (Math.hypot(x, z) > 830) continue;
       if (lz > -128 && !(lx >= 256 && lz <= 0) && !(lx >= 128 && lz <= -64)) continue;
       if (!claim(gx, gz)) continue;
       const d = Math.hypot(x - c.x, z - c.z) / c.s;
@@ -829,7 +788,7 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
       });
       geo.setAttribute('aStyle', new THREE.InstancedBufferAttribute(style, 4));
       mesh.frustumCulled = false;
-      scene.add(mesh);
+      addEnv(mesh);
     };
     cityMesh(geoBox, cityMat, parts.filter((p) => p.kind === 'box'));
     cityMesh(geoTaper, cityMat, parts.filter((p) => p.kind === 'taper'));
@@ -868,7 +827,7 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
           float along = dx < dz ? vWorld.z : vWorld.x;
           col = mix(col, vec3(0.78, 0.74, 0.6) * (1.0 - uNight * 0.6), step(d, 0.16) * step(0.5, fract(along / 8.0)));
           float pool = 1.0 - smoothstep(0.0, 13.0, length(vec2(d - 7.5, mod(along, 32.0) - 16.0)));
-          col += uLamp * pool * uNight * 0.45 * step(d, 16.0);
+          col += uLamp * pool * uNight * 0.057 * step(d, 16.0);
           float dist = length(cameraPosition - vWorld);
           col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, dist));
           gl_FragColor = vec4(col, 1.0);
@@ -887,12 +846,12 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     addEnv(plane2);
     const pts = [];
     const near = (x, z) => clusters.some((c) => Math.hypot(x - c.x, z - c.z) < c.s * 1.45);
-    for (let k = -26; k < 36; k++) {
+    for (let k = -8; k < 9; k++) {
       const line = (k + 0.5) * 64;
-      for (let t = -2560; t < -96; t += 32) {
+      for (let t = -476; t < -96; t += 32) {
         if (near(line, t)) pts.push(line + 7.5, LAND_Y + 8, t);
-        const zl = (-(k + 30) + 0.5) * 64;
-        const xt = -1700 + (t + 2560) * 1.55;
+        const zl = (-(k + 4) + 0.5) * 64;
+        const xt = -232 + (t + 476) * 1.55;
         if (zl < -96 && near(xt, zl)) pts.push(xt, LAND_Y + 8, zl + 7.5);
       }
     }
@@ -905,52 +864,6 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     addEnv(sl);
   }
 
-  // ---------- Trees: promenade, plaza, gardens, city streets ----------
-  {
-    const rnd = mulberry32(7);
-    const spots = [];
-    for (let x = -440; x <= 440; x += 16) spots.push([x + 4, 87, 0]);
-    for (let x = -14; x <= 46; x += 10) for (const z of [26, 60]) spots.push([x, z, 0]);
-    for (let x = -340; x < 900; x += 22) for (const z of [-87, -105, -151, -169]) if (rnd() < 0.8) spots.push([x + rnd() * 6, z, rnd() < 0.3 ? 1 : 0]);
-    for (const cx of [-24, 56]) for (let z = -90; z < 60; z += 16) for (const s of [-1, 1]) spots.push([cx + s * 9.5, z, 0]);
-    for (let i = 0; i < 140; i++) spots.push([-2300 + rnd() * 700, -150 - rnd() * 1700, 1]);
-    for (let i = 0; i < 140; i++) spots.push([1450 + rnd() * 700, -150 - rnd() * 1500, 1]);
-    const N = spots.length;
-    const trunkGeo = new THREE.CylinderGeometry(0.35, 0.5, 1, 6).translate(0, 0.5, 0);
-    const coneGeo = new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0);
-    const crownGeo = new THREE.IcosahedronGeometry(1, 0);
-    const trunks = new THREE.InstancedMesh(trunkGeo, mat.trunk, N);
-    const lower = new THREE.InstancedMesh(coneGeo, mat.tree, N);
-    const upper = new THREE.InstancedMesh(coneGeo, mat.tree, N);
-    const crowns = new THREE.InstancedMesh(crownGeo, mat.treeLight, N * 2);
-    let nc = 0;
-    let nb = 0;
-    spots.forEach(([x, z, conifer], i) => {
-      const h = conifer ? 14 + rnd() * 10 : 8 + rnd() * 4;
-      const r = conifer ? 2.6 + rnd() * 1.6 : 2.4 + rnd() * 1.0;
-      m4.compose(v3.set(x, LAND_Y, z), qI, s3.set(0.7, h * (conifer ? 0.35 : 0.5), 0.7));
-      trunks.setMatrixAt(i, m4);
-      if (conifer) {
-        m4.compose(v3.set(x, LAND_Y + h * 0.15, z), qI, s3.set(r, h * 0.55, r));
-        lower.setMatrixAt(nc, m4);
-        m4.compose(v3.set(x, LAND_Y + h * 0.42, z), qI, s3.set(r * 0.68, h * 0.58, r * 0.68));
-        upper.setMatrixAt(nc++, m4);
-      } else {
-        m4.compose(v3.set(x, LAND_Y + h * 0.62, z), qI, s3.set(r, r * 0.95, r));
-        crowns.setMatrixAt(nb++, m4);
-        m4.compose(v3.set(x + r * 0.5, LAND_Y + h * 0.5, z + r * 0.3), qI, s3.set(r * 0.7, r * 0.65, r * 0.7));
-        crowns.setMatrixAt(nb++, m4);
-      }
-    });
-    lower.count = upper.count = nc;
-    crowns.count = nb;
-    for (const m of [trunks, lower, upper, crowns]) {
-      m.frustumCulled = false;
-      m.castShadow = true;
-      addEnv(m);
-    }
-  }
-
   // ---------- The buildings, as one coordinated model ----------
   const kit = new Kit();
   buildTower(kit);
@@ -961,91 +874,49 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     { clad: 'cladding', upper: 'wood', pool: false },
   ];
   [64, 92, 120, 148].forEach((ox, i) => buildHome(kit, i, ox, 44, LOOKS[i]));
+  // The mat, columns and beams have different erection dates. Split their
+  // instancing batches once, retaining the exact same transforms for comparison.
+  for (const item of kit.items) {
+    if (item.f < 0 || item.f >= NF || item.layer !== 'struct') continue;
+    const e = item.m.elements;
+    if (e[5] > 2.5) item.f += 100;
+  }
   const built = kit.build(km);
   scene.add(built.root);
   const siteFloor = built.floors.get(-1);
-  if (siteFloor) siteFloor.group.traverse((o) => o.layers.set(LAYER_ENV));
-  // Construction schedule: each floor's structure, MEP and envelope appear in turn.
+  if (siteFloor) siteFloor.group.traverse(o => o.layers.set(LAYER_ENV));
   const reveal = [];
   const schedule = (f, l) => {
+    if (f >= 100) return .095 + (f-100)*.033;
     if (f < 20) {
-      if (l === 'struct') return 0.05 + f * 0.034;
-      if (l === 'mep') return 0.2 + f * 0.032;
-      return 0.36 + f * 0.034;
+      if (l === 'struct') return f===0 ? .065 : .118 + (f-1)*.033;
+      if (l === 'mep') return .237 + f*.033;
+      return .464 + f*.032;
     }
-    const idx = Math.floor((f - 20) / 3);
-    const lv = (f - 20) % 3;
-    const base = 0.1 + idx * 0.06;
-    if (l === 'struct') return base + lv * 0.05;
-    if (l === 'mep') return base + 0.2 + lv * 0.04;
-    return base + 0.32 + lv * 0.05;
+    const idx = Math.floor((f-20)/3);
+    const lv = (f-20)%3;
+    const base = .105 + idx*.053;
+    if (l === 'struct') return base + lv*.057;
+    if (l === 'mep') return base + .2 + lv*.049;
+    return base + .32 + lv*.05;
   };
-  for (const [f, { layers }] of built.floors) {
+  for (const [f, {layers}] of built.floors) {
     if (f < 0) continue;
-    for (const l of ['struct', 'mep', 'arch']) {
-      if (layers[l].children.length) reveal.push({ g: layers[l], t: schedule(f, l), f, l, k: -1 });
+    for (const l of ['struct','mep','arch']) {
+      const g = layers[l];
+      if (!g.children.length) continue;
+      const t = schedule(f,l);
+      // Bring up posts, then the beams supporting the next deck. Each steel
+      // section comprises two flanges and a web, always erected as one member.
+      const span = f >= 100 ? .008 : f > NF ? 0 :
+        l === 'struct' ? (f === 0 ? 0 : .013) : l === 'mep' ? .019 : .024;
+      const batches = g.children.map(mesh => ({
+        mesh, full: mesh.count, step: mesh.material === km.steel ? 3 : 1,
+      }));
+      reveal.push({ g, t, f, l, span, batches, fraction: -1 });
     }
   }
-
-  // Tower crane: lattice mast, jib and counter-jib, trolley and hook following the working floor.
-  const crane = new THREE.Group();
-  const jib = new THREE.Group();
-  const CRANE_H = 82;
-  {
-    const lattice = [];
-    const bar = (x0, y0, z0, x1, y1, z1, t = 0.22) => lattice.push([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.max(Math.abs(x1 - x0), t), Math.max(Math.abs(y1 - y0), t), Math.max(Math.abs(z1 - z0), t)]);
-    for (const [cx, cz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) bar(cx, 0, cz, cx, CRANE_H, cz, 0.24);
-    for (let y = 2; y < CRANE_H; y += 2) {
-      bar(-0.9, y, -0.9, 0.9, y, -0.9, 0.12);
-      bar(-0.9, y, 0.9, 0.9, y, 0.9, 0.12);
-      bar(-0.9, y, -0.9, -0.9, y, 0.9, 0.12);
-      bar(0.9, y, -0.9, 0.9, y, 0.9, 0.12);
-    }
-    const mast = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat.crane, lattice.length);
-    lattice.forEach(([x, y, z, w, h, d], i) => {
-      m4.compose(v3.set(x, y, z), qI, s3.set(w, h, d));
-      mast.setMatrixAt(i, m4);
-    });
-    mast.castShadow = true;
-    crane.add(mast);
-    crane.add(box(7, 1.2, 7, 0, 0.6, 0, km.concrete));
-    const jl = [];
-    const jbar = (x0, y0, z0, x1, y1, z1, t = 0.16) => jl.push([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.max(Math.abs(x1 - x0), t), Math.max(Math.abs(y1 - y0), t), Math.max(Math.abs(z1 - z0), t)]);
-    for (const z of [-0.8, 0.8]) jbar(-18, 0, z, 58, 0, z, 0.2);
-    jbar(-18, 1.8, 0, 58, 1.8, 0, 0.2);
-    for (let x = -18; x <= 58; x += 2.5) {
-      jbar(x, 0, -0.8, x, 0, 0.8, 0.1);
-      jbar(x, 0, 0, x, 1.8, 0, 0.1);
-    }
-    const jm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat.crane, jl.length);
-    jl.forEach(([x, y, z, w, h, d], i) => {
-      m4.compose(v3.set(x, y, z), qI, s3.set(w, h, d));
-      jm.setMatrixAt(i, m4);
-    });
-    jm.castShadow = true;
-    jib.add(jm);
-    jib.add(box(2.6, 2.4, 2.4, 1.8, -1.6, 1.8, mat.white));
-    jib.add(box(3.4, 3.2, 3.6, -15, -1.6, 0, km.concrete));
-    jib.add(box(1.6, 9, 1.6, 0, 6.3, 0, mat.crane));
-    const pend = new THREE.BufferGeometry();
-    pend.setAttribute('position', new THREE.Float32BufferAttribute([0, 10.6, 0, 40, 1.8, 0, 0, 10.6, 0, -18, 1.8, 0], 3));
-    jib.add(new THREE.LineSegments(pend, new THREE.LineBasicMaterial({ color: 0x333333 })));
-    jib.position.y = CRANE_H + 0.2;
-    crane.add(jib);
-  }
-  const trolley = box(2, 0.8, 1.8, 34, -0.4, 0, mat.steelDark);
-  jib.add(trolley);
-  const hookLine = box(0.08, 1, 0.08, 34, 0, 0, mat.steelDark);
-  const hook = box(1.0, 1.4, 1.0, 34, 0, 0, mat.crane);
-  jib.add(hookLine, hook);
-  crane.position.set(-12, LAND_Y, -32);
-  jib.rotation.y = -0.74;
-  addEnv(crane);
-  // Site hoarding and site cabins, removed at handover.
-  const hoard = new THREE.Group();
-  for (const [x0, z0, x1, z1] of [[-16, -40, 49, -39.7], [-16, 27.7, 49, 28], [-16, -40, -15.7, 28], [48.7, -40, 49, 28]]) hoard.add(box(x1 - x0, 2.4, z1 - z0, (x0 + x1) / 2, LAND_Y + 1.2, (z0 + z1) / 2, km.osb));
-  hoard.add(box(12, 2.8, 3, 34, LAND_Y + 1.4, -35, mat.white), box(12, 2.8, 3, 34, LAND_Y + 4.2, -35, km.mech));
-  addEnv(hoard);
+  const worksite = constructionSite({materials:km,landscape,addEnv,lvl,levels:NF,podium:POD,tower:T});
 
   // ---------- Promenade lights ----------
   const lampPos = [];
@@ -1073,7 +944,7 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   addEnv(lamps);
   addEnv(halos);
   const avGeo = new THREE.BufferGeometry();
-  avGeo.setAttribute('position', new THREE.Float32BufferAttribute([-12, LAND_Y + CRANE_H + 10.5, -32, ...beaconPos], 3));
+  avGeo.setAttribute('position', new THREE.Float32BufferAttribute(beaconPos, 3));
   const avMat = new THREE.PointsMaterial({ map: glowMap, size: 24, color: 0xff3b2f, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const avLights = new THREE.Points(avGeo, avMat);
   avLights.frustumCulled = false;
@@ -1267,6 +1138,7 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   const fontReady = document.fonts && document.fonts.load ? document.fonts.load('500 56px "IBM Plex Mono"').catch(() => null) : Promise.resolve();
   Promise.race([fontReady, new Promise((r) => setTimeout(r, 2500))]).then(() => {
     const roofTop = lvl(NF) + 4.35;
+    invalidate();
     // Scene units are metres; blueprint labels read in feet and inches.
     const ftin = (m) => {
       const t = Math.round(m * 39.3701);
@@ -1291,97 +1163,130 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     shared.uNight.value = n;
     skyU.uTop.value.copy(mix('skyTop', n));
     skyU.uHorizon.value.copy(mix('skyHorizon', n));
-    skyU.uGlow.value.copy(mix('skyGlow', n));
     skyU.uSunColor.value.copy(mix('sun', n));
-    fog.color.copy(mix('fog', n));
+    const L = lighting.setTheme(n >= .5);
+    lighting.placeSun(92, new THREE.Vector3(22,28,0));
+    fog.near = 155;
+    fog.far = n>=.5 ? 720 : 850;
+    shared.uFogNear.value=fog.near;
+    shared.uFogFar.value=fog.far;
+    sunDir.set(...L.sunDir).normalize();
     renderer.setClearColor(fog.color);
-    hemi.color.copy(mix('hemiSky', n));
-    hemi.groundColor.copy(mix('hemiGround', n));
-    hemi.intensity = lerp(P.day.hemiI, P.night.hemiI, n);
-    sun.color.copy(mix('sun', n));
-    sun.intensity = lerp(P.day.sunI, P.night.sunI, n);
-    sunDir.copy(P.day.sunDir).lerp(P.night.sunDir, n).normalize();
-    sun.position.copy(sun.target.position).addScaledVector(sunDir, 500);
-    renderer.toneMappingExposure = lerp(P.day.exposure, P.night.exposure, n);
+    km.shade.emissiveIntensity = .25*n;
+    km.glass.opacity = lerp(.61,.34,n);
+    km.strip.emissiveIntensity = lerp(.19,2.9,n);
+    invalidate();
     waterU.uDeep.value.copy(mix('waterDeep', n));
     waterU.uShallow.value.copy(mix('waterShallow', n));
     waterU.uSky.value.copy(mix('waterSky', n));
     waterU.uGlowColor.value.copy(mix('glow', n));
-    for (const k of ['land', 'tree', 'treeLight', 'trunk', 'markWhite', 'markYellow', 'steelDark', 'rail', 'carGlass', 'hull', 'white', 'sail', 'crane', 'mountainNear', 'mountainFar']) mat[k].color.copy(mix(k, n));
+    for (const k of ['land', 'markWhite', 'markYellow', 'steelDark', 'rail', 'carGlass', 'hull', 'white', 'sail']) mat[k].color.copy(mix(k, n));
     cityU.uLit.value.copy(mix('windowLit', n));
     streetU.uAsphalt.value.copy(cMix.set('#5a5e64').lerp(new THREE.Color('#111318'), n));
     streetU.uWalk.value.copy(cMix.set('#a9a69e').lerp(new THREE.Color('#1c1f24'), n));
     streetU.uLot.value.copy(cMix.set('#8e8f86').lerp(new THREE.Color('#15181d'), n));
     streetU.uPark.value.copy(cMix.set('#6f8a55').lerp(new THREE.Color('#0f1712'), n));
-    scene.environment = n < 0.5 ? envDay : envNight;
-    for (const m of [...Object.values(mat), ...Object.values(km)]) if (m.isMeshStandardMaterial) m.envMapIntensity = lerp(0.9, 0.35, n);
     lampMat.color.copy(mix('glow', n));
     haloMat.color.copy(mix('glow', n));
     bpBackground.copy(mix('bpBg', n));
     bpFog.color.copy(bpBackground);
     bpLineColor.copy(mix('bpLine', n));
-    for (const m of [wireMat, gridMat, gridMajorMat, dimMat]) m.color.copy(bpLineColor);
+    for (const m of [gridMat, gridMajorMat, dimMat]) m.color.copy(bpLineColor);
     for (const l of labels) l.material.color.copy(bpLineColor);
-    wireMat.opacity = lerp(0.7, 0.5, n);
+    designMat.uniforms.ink.value.copy(bpLineColor);
   }
 
-  // ---------- Construction sequence ----------
-  let build = reducedMotion ? 1 : 0;
-  let buildDone = false;
-  let lightsOn = 0;
-  let trafficOn = 0;
-  let lastStatus = '';
-  const DONE_STATUS = 'Illustrative model · 14-story office · Architecture, structure and MEP';
-  const status = (text) => {
-    if (text !== lastStatus) {
-      lastStatus = text;
-      if (onStatus) onStatus(text);
-    }
-  };
-  function updateConstruction(p) {
-    const done = { struct: 0, mep: 0, arch: 0 };
-    let working = 0;
-    for (const r of reveal) {
-      const k = clamp((p - r.t) / 0.02, 0, 1);
-      if (k !== r.k) {
-        r.k = k;
-        r.g.visible = k > 0;
-        r.g.position.y = (1 - easeInOutCubic(k)) * 5;
-      }
-      if (r.f < 20 && k >= 1) {
-        done[r.l]++;
-        if (r.l === 'struct') working = Math.max(working, r.f);
-      }
-    }
-    const craneOut = smoothstep(0.86, 0.92, p);
-    crane.visible = craneOut < 1;
-    crane.scale.y = 1 - craneOut;
-    hoard.visible = p < 0.9;
-    const hookY = Math.min(lvl(Math.min(working + 1, NF)) + 4, CRANE_H - 6);
-    hookLine.scale.y = CRANE_H + LAND_Y - hookY;
-    hookLine.position.y = -(CRANE_H + LAND_Y - hookY) / 2;
-    hook.position.y = -(CRANE_H + LAND_Y - hookY) - 0.7;
-    lightsOn = smoothstep(0.86, 0.94, p);
-    trafficOn = smoothstep(0.02, 0.1, p);
-    const floors = (n) => Math.min(NF, n);
-    if (p < 0.05) status('Stage 1 of 4 · Excavation and mat foundation');
-    else if (done.struct < NF + 1) status(`Stage 2 of 4 · Structural steel and core · Level ${floors(done.struct)} of ${NF}`);
-    else if (done.mep < NF + 1) status(`Stage 3 of 4 · MEP rough-in · Level ${floors(done.mep)} of ${NF}`);
-    else if (done.arch < NF + 1) status(`Stage 4 of 4 · Curtain wall and fit-out · Level ${floors(done.arch)} of ${NF}`);
-    else if (p < 1) status('Commissioning and handover');
-    else status(DONE_STATUS);
-    if (p >= 1 && !buildDone) {
-      buildDone = true;
-      if (!viewTouched && !reducedMotion && size.w >= 900) setTimeout(() => { if (!viewTouched) setView(0.42); }, 900);
-    }
+  // The schedule is a pure function of the timeline position. A backward seek
+  // restores both permanent layers and temporary works, even after handover.
+  const panel = container.closest('#construction');
+  const time = panel.querySelector('#build-time');
+  const progress = panel.querySelector('#build-progress');
+  const play = panel.querySelector('#build-play');
+  const stages = [...panel.querySelectorAll('[data-step]')];
+  const angleButtons = [...panel.querySelectorAll('[data-angle]')];
+  let build = reducedMotion ? .4 : 0;
+  let playing = !reducedMotion;
+  let lightsOn = 0, trafficOn = 0;
+  let lastStatus = '', lastPct = -1;
+  let deck = 0, closed = 0, installed = 0;
+  function syncPlay() {
+    play.textContent = playing ? 'Pause' : build >= 1 ? 'Replay' : 'Play';
   }
+  function updateConstruction(p) {
+    const done = { struct:0, mep:0, arch:0 };
+    let highest = 0;
+    for (const r of reveal) {
+      const { g, t, f, l, span } = r;
+      const fraction = p >= t ? 1 : span ? clamp(1 + (p-t)/span,0,1) : 0;
+      if (fraction !== r.fraction) {
+        g.visible = fraction > 0;
+        if (g.visible) {
+          for (const { mesh, full, step } of r.batches) {
+            mesh.count = fraction === 1 ? full : Math.floor(full*fraction/step)*step;
+          }
+        }
+        r.fraction = fraction;
+      }
+      if (f >= 100 && g.visible) highest = Math.max(highest,f-100+1);
+      if (f < 20 && p >= t) done[l]++;
+    }
+    deck = Math.max(0,done.struct-1);
+    closed = done.arch;
+    installed = done.mep;
+    worksite(p,deck,closed,lvl(highest));
+    renderer.shadowMap.needsUpdate = true;
+    lightsOn = smoothstep(.43,.93,p);
+    trafficOn = 1;
+    const pct = p === 1 ? 100 : Math.min(99, Math.round(100*p));
+    const stage = p<.095?0:p<.55?1:p<.7?2:p<.945?3:4;
+    const status = [
+      p<.065 ? 'Foundation · Reinforcing steel and column starters' : 'Foundation · Concrete mat',
+      'Steel frame and core · Level ' + highest + ' of ' + NF,
+      'Ductwork and piping · ' + Math.min(installed,NF) + ' of ' + NF + ' levels',
+      'Curtain wall · ' + Math.min(closed,NF) + ' of ' + NF + ' levels enclosed',
+      'Completed design · 14-story office and four homes',
+    ][stage];
+    if (status !== lastStatus || pct !== lastPct) time.setAttribute('aria-valuetext',pct+'% · '+status);
+    if (status !== lastStatus) {
+      lastStatus = status;
+      onStatus?.(status);
+      for (const [i,b] of stages.entries()) {
+        if (i === stage) b.setAttribute('aria-current','step');
+        else b.removeAttribute('aria-current');
+      }
+    }
+    if (pct!==lastPct) {
+      lastPct = pct;
+      progress.textContent = pct + '%';
+      time.value = pct;
+      time.style.setProperty('--position',pct+'%');
+    }
+    invalidate();
+  }
+  function seek(p) {
+    build=clamp(p,0,1);
+    playing=false;
+    if (splitTarget>=.995) setView(0);
+    syncPlay();
+    updateConstruction(build);
+  }
+  time.addEventListener('input',()=>seek(time.valueAsNumber/100));
+  for (const b of stages) b.addEventListener('click',()=>seek(Number(b.dataset.step)/100));
+  play.addEventListener('click',()=>{
+    if (build>=1) seek(0);
+    if (splitTarget>=.995) setView(0);
+    playing=!playing;
+    syncPlay();
+    invalidate();
+  });
+  syncPlay();
 
   // ---------- Split view ----------
   let split = 0;
   let splitTarget = 0;
-  let viewTouched = false;
   let dragging = false;
   function syncSplitUI() {
+    invalidate();
     container.style.setProperty('--split', `${(split * 100).toFixed(2)}%`);
     splitEl.classList.toggle('is-hidden', split < 0.005 || split > 0.995);
     const pct = Math.round(split * 100);
@@ -1392,7 +1297,12 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     for (const b of viewButtons) b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.view) - v) < 0.01));
   }
   function setView(v) {
+    invalidate();
     splitTarget = clamp(v, 0, 1);
+    if (splitTarget === 1) {
+      playing = false;
+      syncPlay();
+    }
     syncButtons(splitTarget);
     if (reducedMotion) {
       split = splitTarget;
@@ -1401,7 +1311,6 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   }
   for (const b of viewButtons) {
     b.addEventListener('click', () => {
-      viewTouched = true;
       setView(Number(b.dataset.view));
     });
   }
@@ -1411,7 +1320,6 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   };
   knob.addEventListener('pointerdown', (e) => {
     dragging = true;
-    viewTouched = true;
     knob.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
@@ -1433,52 +1341,54 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
     else if (e.key === 'End') v = 1;
     else return;
     e.preventDefault();
-    viewTouched = true;
     setView(v);
   });
 
-  // ---------- Camera ----------
+  // Camera distances are in metres. The detail lens follows the active work
+  // face, while the overview eases from the foundation to the skyline.
   const target = new THREE.Vector3();
-  const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
-  let scrollP = 0;
-  let elapsed = 0;
+  let elapsed = 0, angle = 'overview';
   const size = { w: 1, h: 1 };
-  window.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    ptr.tx = (e.clientX / window.innerWidth) * 2 - 1;
-    ptr.ty = (e.clientY / window.innerHeight) * 2 - 1;
-  }, { passive: true });
-  const onScroll = () => {
-    const rect = container.getBoundingClientRect();
-    scrollP = reducedMotion ? 0 : clamp(-rect.top / Math.max(rect.height, 1), 0, 1);
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-  function updateCamera(dt) {
-    const a = camera.aspect;
-    const portrait = a < 1;
-    const intro = reducedMotion ? 1 : easeInOutCubic(clamp(elapsed / 9, 0, 1));
-    ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 2.5);
-    ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 2.5);
-    const drift = reducedMotion ? 0 : Math.sin(elapsed * 0.05) * 0.08;
-    const baseR = portrait ? lerp(360, 460, clamp((1 - a) / 0.45, 0, 1)) : 265 + clamp(1.75 - a, 0, 0.75) * 130;
-    const theta = lerp(-0.7, -0.95, intro) + drift + ptr.x * 0.05 + scrollP * 0.15;
-    const phi = lerp(0.1, 0.19, intro) - ptr.y * 0.025 + scrollP * 0.1;
-    const R = baseR * lerp(0.72, 1, intro) * (1 + scrollP * 0.12);
-    target.set(portrait ? 70 : 50, portrait ? 30 : 24, 6);
-    camera.position.set(target.x + R * Math.sin(theta) * Math.cos(phi), target.y + R * Math.sin(phi), target.z + R * Math.cos(theta) * Math.cos(phi));
+  for (const button of angleButtons) button.addEventListener('click', () => {
+    angle = button.dataset.angle;
+    for (const b of angleButtons) b.setAttribute('aria-pressed',String(b===button));
+    invalidate();
+  });
+  function updateCamera() {
+    const pos = Math.max(smoothstep(.025,.36,build), smoothstep(0,.35,split));
+    const end = smoothstep(.93,1,build);
+    const narrow = clamp(1.43-camera.aspect,0,.7);
+    const rig = (x,y,z,r,a,h) => {
+      target.set(x,y,z);
+      camera.position.set(x + r*Math.sin(a)*Math.cos(h),y+r*Math.sin(h),z+r*Math.cos(a)*Math.cos(h));
+    };
+    if (angle==='coast') {
+      rig(51,24,16,211 + narrow*90,-.86,.24);
+    } else if (angle==='aerial') {
+      rig(19,14+pos*17,2,145+narrow*27,-.51,.92);
+    } else if (angle==='detail') {
+      const point = build<.55 ? deck-1 : build<.7 ? installed-1 : closed-1;
+      const floor = clamp(point,0,NF-1);
+      if (build<.095) rig(9,3,11,47+narrow*19,-.62,.66);
+      else if (build>.93) rig(15,10,17,57+narrow*14,-.58,.106);
+      else rig(6,lvl(floor)+1.7,13,47+narrow*14,-.64,.18);
+    } else {
+      rig(20,5+pos*34-end*7,2,113+pos*58-end*32+narrow*24,-.61,.56-pos*.384-end*.088);
+    }
     camera.lookAt(target);
+    lighting.sky.position.copy(camera.position);
   }
   function resize() {
-    const w = Math.max(container.clientWidth, 1);
-    const h = Math.max(container.clientHeight, 1);
-    size.w = w;
-    size.h = h;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.fov = camera.aspect < 1 ? 50 : 38;
-    onScroll();
+    const w=container.clientWidth, h=container.clientHeight;
+    if (!w || !h) return;
+    size.w=w;
+    size.h=h;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75, Math.sqrt((small ? 610000 : 1300000)/(w*h))));
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h;
+    camera.fov=38;
     camera.updateProjectionMatrix();
+    invalidate();
   }
   new ResizeObserver(resize).observe(container);
   resize();
@@ -1494,19 +1404,22 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
       scene.background = null;
       scene.overrideMaterial = null;
       camera.layers.mask = MASK_BUILT;
-      renderer.render(scene, camera);
+      paintSite();
     }
     if (sx > 0) {
       for (const r of reveal) {
-        r.sv = r.g.visible;
-        r.sy = r.g.position.y;
         r.g.visible = true;
-        r.g.position.y = 0;
+        if (r.fraction < 1) for (const batch of r.batches) {
+          batch.current = batch.mesh.count;
+          batch.mesh.count = batch.full;
+        }
       }
+      // Do not bake temporary work or the design overlay into the site shadows.
+      renderer.shadowMap.enabled = false;
       renderer.setScissor(0, 0, sx, h);
       scene.fog = bpFog;
       scene.background = bpBackground;
-      scene.overrideMaterial = wireMat;
+      scene.overrideMaterial = designMat;
       camera.layers.set(0);
       renderer.render(scene, camera);
       scene.overrideMaterial = null;
@@ -1515,10 +1428,11 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
       renderer.autoClear = false;
       renderer.render(scene, camera);
       renderer.autoClear = true;
+      renderer.shadowMap.enabled = true;
       scene.fog = fog;
       for (const r of reveal) {
-        r.g.visible = r.sv;
-        r.g.position.y = r.sy;
+        r.g.visible = r.fraction > 0;
+        if (r.fraction < 1) for (const batch of r.batches) batch.mesh.count = batch.current;
       }
     }
     renderer.setScissorTest(false);
@@ -1533,43 +1447,46 @@ export function createHero({ canvas, container, splitEl, knob, viewButtons = [],
   const clock = new THREE.Clock();
   let raf = 0;
   let onScreen = true;
-  let slew = 0;
   function frame() {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const dt = Math.min(clock.getDelta(), .15);
+    if (!dirty && !playing && moodT===moodTarget && split===splitTarget) return;
+    dirty=false;
     elapsed += dt;
     shared.uTime.value = elapsed;
     if (moodT !== moodTarget) {
       moodT = moodT < moodTarget ? Math.min(moodTarget, moodT + dt / 1.4) : Math.max(moodTarget, moodT - dt / 1.4);
       applyMood(easeInOutCubic(moodT));
     }
-    if (!buildDone) {
-      build = Math.min(1, build + dt / BUILD_SECONDS);
+    if (playing) {
+      build = Math.min(1,build+dt/BUILD_SECONDS);
+      if (build===1) {
+        playing=false;
+        syncPlay();
+      }
       updateConstruction(build);
     }
-    if (!reducedMotion) {
-      if (trafficOn > 0) updateTraffic(dt);
-      updateBoats(dt, elapsed);
-      slew += dt;
-      jib.rotation.y = -0.74 + Math.sin(slew * 0.35) * 0.5;
+    if (!reducedMotion && playing) {
+      updateTraffic(dt);
+      updateBoats(dt,elapsed);
     }
     const n = shared.uNight.value;
     lampMat.opacity = n;
     haloMat.opacity = n * 0.25;
-    if (streetLightMat) streetLightMat.opacity = n * 0.9;
+    if (streetLightMat) streetLightMat.opacity = n * 0.36;
     waterU.uGlow.value = n * (0.4 + 0.6 * lightsOn);
     km.light.emissiveIntensity = lerp(0.25, 2.4, n) * Math.max(lightsOn, 0.15);
-    km.glow.emissiveIntensity = n * 1.1 * lightsOn;
+    km.glow.emissiveIntensity = n * .46 * lightsOn;
     const blink = reducedMotion ? 1 : Math.sin(elapsed * 3.2) > 0.2 ? 1 : 0.15;
     avMat.opacity = n * blink;
     tailMat.opacity = (0.12 + 0.88 * n) * trafficOn;
     headMat.opacity = (0.12 + 0.88 * n) * trafficOn;
-    if (!dragging && Math.abs(split - splitTarget) > 1e-4) {
+    if (!dragging && split !== splitTarget) {
       split += (splitTarget - split) * Math.min(1, dt * 5);
       if (Math.abs(split - splitTarget) < 1e-3) split = splitTarget;
       syncSplitUI();
     }
-    updateCamera(dt);
+    updateCamera();
     render();
   }
   function start() {

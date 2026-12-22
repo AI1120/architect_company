@@ -56,6 +56,7 @@ const GEO = {
 export class Kit {
   constructor() {
     this.items = [];
+    this.shapes = Object.create(null);
   }
   push(f, layer, mat, shape, pos, quat, scale) {
     this.items.push({ f, layer, mat, shape, m: new THREE.Matrix4().compose(pos, quat, scale) });
@@ -143,7 +144,7 @@ export class Kit {
     }
     for (const [key, list] of buckets) {
       const [f, layer, mat, shape] = key.split('|');
-      const mesh = new THREE.InstancedMesh(GEO[shape], mats[mat], list.length);
+      const mesh = new THREE.InstancedMesh(GEO[shape] || this.shapes[shape], mats[mat], list.length);
       list.forEach((it, i) => mesh.setMatrixAt(i, it.m));
       mesh.frustumCulled = false;
       mesh.castShadow = !mats[mat].transparent && mat !== 'light';

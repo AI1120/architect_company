@@ -6,6 +6,7 @@
 // k is the coordinated-model kit (floor and discipline per element); site is the landscape kit shared with the
 // Project types viewer. Every storey's ceiling plenum is banded by height (steel, sprinklers, cable trays, ducts,
 // ceiling), so ducts, pipes and trays never pass through the steel and only vertical drops cross the bands.
+import { plant, planter } from '../studio-detail.js';
 import * as THREE from '../lib/three.js';
 import { mulberry32 } from '../noise.js';
 import { wBeam, wColumn, SOFA, TABLE, CHAIR, DESK, TASK_CHAIR, WC } from '../bim.js';
@@ -941,15 +942,79 @@ export default function buildOffice({ k, site, M }) {
     k.run(f, 'mep', 'elec', [[19.0, y + 0.1, 2.0], [19.0, y + 0.1, 6.9]], 0.03);
   }
 
+  // The deeper east and west screens limit low-angle light. A pale projecting
+  // slab-edge band wraps all four elevations, with a bronze reveal beneath it.
+  for (let f = 1; f <= N; f++) {
+    const y = lvl(f);
+    for (const [side, { L, at }] of Object.entries(FACES)) {
+      const long = side === 'N' || side === 'S';
+      const end = f === N ? 1.48 : 1.08;
+      const r = long ? end : 0;
+      const panel = (m, a, b, lo, hi, i, o) => fb(f,'arch',m,side,a,b,y + lo,y + hi,i,o);
+      panel('porcelain', -r, L + r, -.32, .07, .28, end);
+      panel('patina', -r, L + r, -.41, -.32, .3, end - .05);
+      panel('cedar', -r, L + r, -.45, -.41, .32, end - .085);
+      if (f === N || f === 1) panel('strip', -r * .9, L + r * .9, -.49, -.45, end - .22, end - .14);
+      if (f === N) continue;
+      // A pair of grouped screens, interrupted at the lobby axis.
+      const bays = long ? [[.05,3.02],[12.04,14.98],[26.97,29.95]] : [[.05,4.6],[15.4,19.95]];
+      for (const [a,b] of bays) {
+        for (const lo of [.16, 3.32]) panel('patina',a,b,lo,lo + .065,.28,.69);
+        for (let u = a + .09; u < b; u += .27) {
+          panel('bronze',u,u + .087,.08,3.54,.69,1.06);
+          panel('cedar',u + .01,u + .076,.08,3.54,1.06,1.083);
+        }
+      }
+      for (const s of (long ? [3.15,11.88,15.16,26.84] : [4.78,15.22])) {
+        panel('limestone', s - .135, s + .135,.07,3.55,.3,1.08);
+      }
+      const beds = long ? [[3.39,8.86],[20.9,26.6]] : [[6.16,13.84]];
+      if (f % 2 === (long ? 0 : 1)) for (const [a,b] of beds) {
+        panel('patina',a,b,.06,.44,.39,1.055);
+        panel('bronze',a,b,.4,.445,1.055,1.085);
+        for (let u = a + .19; u < b - .06; u += .32) {
+          const [x,z] = at(u,.79);
+          plant(k,f,x,y + .435,z,.54 + .19 * Math.sin(u * 3.57),u % .95 < .35 ? 'grass' : 'broad');
+        }
+      }
+    }
+  }
+  // Street-level stone piers, ceiling battens and a slim light along the canopy.
+  for (const side of ['N','S']) {
+    fb(0,'arch','limestone',side,-.3,8.94,G0,4.96,.29,.64);
+    for (let x = .08; x < 2.9; x += .19) fb(0,'arch','bronze',side,x,x + .085,G0,4.96,.64,.86);
+  }
+  for (const z of [5.46,14.54]) {
+    fb(0,'arch','limestone','E', z - .34,z + .34,G0,5.05,.29,.94);
+    fb(0,'arch','strip','E',z - .032,z + .032,1.35,3.48,.94,.965);
+  }
+  for (let z = 6.47; z < 13.62; z += .155) k.box(0,'arch','cedar',30.37,4.225,z,39.91,4.28,z + .085);
+  for (const z of [6.55,9.41,10.58,13.42]) k.box(0,'arch','strip',30.8,4.198,z,39.67,4.225,z + .05);
+  k.box(0,'arch','bronze',39.96,4.27,6.3,40.035,4.36,13.7);
+  for (const z of [6.4,13.6]) planter(k,0,32.11,G0,z,.43);
+  for (let x = .96; x < 15.9; x += .41) {
+    plant(k,-1,x,P,22.14,.6 + .16 * Math.sin(x * 3.35),'grass','site');
+    plant(k,-1,x,P,20.85,.86 + .29 * Math.cos(x * 3.6),'broad','site');
+  }
+  for (const z of [23.25,26.36]) for (let x = .5; x < 13; x += .45)
+    plant(k,-1,x,P,z,.43 + .15 * Math.cos(x * 3.73),'grass','site');
+  for (let z = -2.2; z < 4.56; z += .44) plant(k,-1,32.87,P,z,.84 + .24 * Math.cos(3.6 * z),'broad','site');
+
   return {
     kit: k,
     center: new THREE.Vector3(15, 11, 10),
-    view: { dist: 62, theta: 0.65, phi: 0.12, y: 10.5 },
+    view: { dist: 61.5, theta: .51, phi: .12, y: 11.5 },
+    views: {
+      detail: { dist: 26, theta: .33, phi: .074, x: 6.7, y: 13.35, z: 10 },
+      entry: { dist: 16.8, theta: 1.47, phi: .046, x: 17.6, y: 3.2, z: 0 },
+      aerial: { dist: 73, theta: .88, phi: .76, x: 0, y: 12.9, z: 0 },
+    },
     gap: 4.2,
     R: 58,
     labels: [
       { text: 'Concrete core', layer: 'struct', f: 2, pos: [15, lvl(2) + 2.6, CORE.z1] },
       { text: 'Composite steel frame', layer: 'struct', f: 4, pos: [0.5, lvl(4) - 0.4, D - 0.5] },
+      { text: 'Bronze sun fins', layer: 'arch', f: 2, pos: [28.5, lvl(2) + 2.3, 21] },
       { text: 'Impact-rated curtain wall', layer: 'arch', f: 3, pos: [7.5, lvl(3) + 1.6, D + 0.3] },
       { text: 'Glazed lobby', layer: 'arch', f: 0, pos: [W + 0.4, G0 + 3.4, 16.5] },
       { text: 'Roof terrace', layer: 'arch', f: N, pos: [24.3, RF + 3.4, 13.0] },

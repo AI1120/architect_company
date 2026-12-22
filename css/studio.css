@@ -235,7 +235,7 @@ details > div strong { display:block; margin-bottom:6px; }
 .hero__bar { padding:15px 20px; background:var(--bg-2); }
 .hero__bar .hud { flex:1 1 320px; }
 .hero__bar .hud__v { white-space:normal; }
-.hero.no-webgl + .hero__bar { display:none; }
+
 .hero.no-webgl { height:auto; }
 .hero.no-webgl .model-still { position:relative; }
 #models .tool { min-width:0; }
@@ -653,3 +653,48 @@ html:has(.plan-viewer[open]) { overflow:hidden; }
   .plan-bar { padding:4px 9px; }
   .plan-tools { width:auto; }
 }
+
+/* Camera positions, kept outside the canvas so mobile views stay unobstructed. */
+#buildings .bim { grid-template-areas:"bar" "stage" "cameras" "info"; }
+.studio-views { grid-area:cameras; display:flex; align-items:center; gap:4px; padding:7px 14px; border-top:1px solid var(--line); }
+.studio-views > span { margin-right:15px; font:600 .68rem var(--font-mono); color:var(--fg-3); text-transform:uppercase; letter-spacing:.12em; }
+.studio-views button,.build-controls button {
+  background:transparent; color:var(--fg-2); border:0; cursor:pointer;
+  min-height:38px; padding:0 14px; font:600 .84rem var(--font-body);
+}
+.studio-views button:hover,.build-controls button:hover { color:var(--fg); background:var(--bg-3); }
+.studio-views button[aria-pressed=true] { color:var(--fg); box-shadow:inset 0 -2px var(--accent); }
+.no-webgl ~ .studio-views, .no-webgl ~ .build-controls { display:none; }
+@media(max-width:620px) {
+  .studio-views { padding:5px 4px; gap:0; }
+  .studio-views > span { display:none; }
+  .studio-views button { padding:0 3px; flex:1; font-size:clamp(.72rem,3.3vw,.84rem); min-height:42px; }
+}
+
+/* Construction playback and stage markers */
+.hero.no-webgl ~ .hero__bar { display:none; }
+#construction .studio-views { background:var(--bg-2); border-bottom:1px solid var(--line); }
+.build-controls { padding:12px 18px 4px; border-bottom:1px solid var(--line); background:var(--bg-2); }
+.build-playback { display:grid; grid-template-columns:84px minmax(0,1fr) 46px; gap:14px; align-items:center; }
+.build-playback button { background:var(--fg); color:var(--bg); border-radius:2px; }
+.build-playback button:hover { color:var(--night); background:var(--gold); }
+.build-playback output { font:600 .86rem var(--font-mono); text-align:right; }
+#build-time { display:block; width:100%; min-width:0; cursor:pointer; accent-color:var(--accent-text); height:36px; margin:0; }
+.build-stages { display:flex; gap:8px; justify-content:space-between; }
+.build-stages button { position:relative; font-weight:400; }
+.build-stages button[aria-current=step] { color:var(--accent-text); font-weight:bold; }
+.build-stages button[aria-current=step]::after { content:''; position:absolute; height:2px; bottom:0; left:10%; width:80%; background:var(--accent); }
+@media(max-width:620px) {
+  .build-controls { padding:8px 6px 4px; }
+  .build-playback { grid-template-columns:64px minmax(0,1fr) 37px; gap:8px; padding-inline:4px; }
+  .build-playback button,.build-playback output { padding:0; font-size:.79rem; }
+  .build-stages { gap:0; }
+  .build-stages button { font-size:clamp(.66rem,3vw,.79rem); padding:4px 2px; min-height:42px; }
+  #construction .hero__bar { gap:6px; padding-block:8px; }
+  #construction .viewmode { width:100%; }
+  #construction .viewmode button { flex:1; padding-inline:2px; font-size:.63rem; letter-spacing:.035em; }
+  #construction .hud { min-height:39px; }
+  #construction .split__tag { display:none; }
+}
+#build-time::-webkit-slider-runnable-track { height:3px; background:linear-gradient(to right,var(--accent-text) var(--position,0%),var(--line-2) 0); }
+#build-time::-moz-range-progress { height:3px; background:var(--accent-text); }
