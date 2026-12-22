@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>House styles | OPJR Architect</title>
-<meta name="description" content="Compare 15 architectural styles for Florida homes, from tropical modern to Art Deco. Choose a reference for your project inquiry.">
+<title>Architectural Styles for Homes | OPJR Architect</title>
+<meta name="description" content="Compare 15 house styles, from tropical modern to Art Deco. See how a home’s layout, materials and details can respond to your site and climate.">
 <meta name="theme-color" content="#0B0E13">
 <meta property="og:type" content="website">
-<meta property="og:title" content="House styles | OPJR Architect">
-<meta property="og:description" content="Compare 15 architectural styles for Florida homes, from tropical modern to Art Deco. Choose a reference for your project inquiry.">
+<meta property="og:title" content="Architectural Styles for Homes | OPJR Architect">
+<meta property="og:description" content="Compare 15 house styles, from tropical modern to Art Deco. See how a home’s layout, materials and details can respond to your site and climate.">
 <link rel="icon" type="image/svg+xml" sizes="any" href="images/opjr-favicon.svg">
 <link rel="preload" href="fonts/CormorantGaramond_400Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/styles.css">
@@ -26,12 +26,19 @@
   "@context": "https://schema.org",
   "@type": "ProfessionalService",
   "name": "OPJR Architect, LLC",
-  "description": "Architecture, structural and MEP design for homes, offices and commercial buildings in Miami and across Florida.",
+  "description": "OPJR Architect, LLC is a Miami design studio that collaborates with licensed architects and engineers in 20 states on residential and commercial projects.",
   "foundingDate": "2020",
   "founder": { "@type": "Person", "name": "Orlando Perez Jr.", "jobTitle": "Architect" },
   "email": "contact@opjrarchitectllc.com",
   "contactPoint": { "@type": "ContactPoint", "name": "Mark", "contactType": "Project inquiries", "telephone": "+1-904-965-3343" },
-  "areaServed": "Florida",
+  "areaServed": [
+    { "@type": "State", "name": "Florida" },
+    { "@type": "State", "name": "California" },
+    { "@type": "State", "name": "Illinois" },
+    { "@type": "State", "name": "Texas" },
+    { "@type": "State", "name": "Virginia" },
+    { "@type": "State", "name": "New York" }
+  ],
   "address": { "@type": "PostalAddress", "addressLocality": "Miami", "addressRegion": "FL", "postalCode": "33186", "addressCountry": "US" }
 }
 </script>
@@ -92,7 +99,7 @@
   <section id="top" class="wrap page-intro">
     <p class="kicker">Residential design guide</p>
     <h1>House styles</h1>
-    <p>Explore 15 architectural styles through their forms, materials and layouts. Choose a favorite to include in your inquiry.</p>
+    <p>Compare 15 house styles through their floor plans, rooflines and materials. Choose a favorite to share with our team, along with the city and state where you plan to build.</p>
     <div class="style-picker" id="style-picker">
       <label for="style-select">Choose a style</label>
       <select id="style-select"></select>
@@ -109,7 +116,14 @@
     <div class="section__head"><p class="kicker">At a glance</p><h2>Compare the details</h2></div>
     <div id="style-table"></div>
   </div></section>
-  <section class="invite"><div class="wrap"><h2>Have a project in mind?</h2><a class="btn btn--accent" href="index.html#contact">Start a project <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></section>
+  <section class="invite" aria-labelledby="invite-title"><div class="wrap">
+    <div>
+      <p class="kicker">Where we work</p>
+      <h2 id="invite-title">How would it work on your site?</h2>
+      <p>A deep porch can shade a sunny room or shelter an entry from rain. We adapt the proportions, materials and details of your preferred style to the climate and character of your neighborhood.</p>
+      <p>We collaborate with licensed architects and engineers in <a href="index.html#service-area">20 states</a>, including Florida, California, Illinois, Texas, Virginia, and New York.</p>
+    </div>
+    <a class="btn btn--accent" href="index.html#contact">Start a project <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></section>
 </main>
 <footer class="footer">
   <div class="wrap">
@@ -118,7 +132,7 @@
         <a class="brand" href="index.html#top" aria-label="OPJR Architect, home">
           <svg class="brand__logo" viewBox="0 0 1038 312" aria-hidden="true"><use href="images/opjr-logo.svg#opjr-logo"/></svg>
         </a>
-        <p>Architecture, structural design and building systems for homes and commercial spaces across Florida.</p>
+        <p>Residential and commercial architecture, from early layouts to permit drawings.</p>
       </div>
       <nav class="footer__nav" aria-label="Explore"><h2>Explore</h2>
       <a href="portfolio.html">Portfolio</a>
@@ -130,6 +144,7 @@
       <nav class="footer__nav" aria-label="Studio"><h2>Studio</h2>
       <a href="index.html#process">Process</a>
       <a href="index.html#firm">About</a>
+      <a href="index.html#service-area">Where we work</a>
       <a href="index.html#team">Team</a>
       <a href="index.html#faq">FAQ</a>
       <a href="index.html#contact">Contact</a>

@@ -317,9 +317,9 @@ const prompts = {
   home: 'Helpful details include lot size, room count, a survey and your preferred style.',
   addition: 'Describe what will change and what should stay. Photos and a measured sketch are helpful.',
   multifamily: 'Include unit count, typical unit size, parking needs and any site plan.',
-  office: 'Include the intended use, approximate area, number of floors and site information.',
+  office: 'Include the intended use, floor area, number of stories and any known site constraints.',
   buildout: 'Share the current use, proposed use and landlord requirements, if available.',
-  other: 'Tell us what decision or drawing you need and whether you have review comments.',
+  other: 'Tell us which drawings you need and whether your building department has issued review comments.',
 };
 const type = $('f-type');
 function typeHelp() { $('type-help').textContent = prompts[type.value] || ''; }
@@ -355,6 +355,7 @@ function prepareDraft(data) {
   const body = [
     'Hello OPJR Architect,', '',
     data.message.trim(), '',
+    data.projectLocation?.trim() && 'Project location: ' + data.projectLocation.trim(),
     'Project type: ' + type.selectedOptions[0].text,
     'Phase: ' + form.querySelector('input[name=phase]:checked + span').textContent,
     reference && 'Design reference: ' + reference,

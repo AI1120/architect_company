@@ -64,6 +64,8 @@ function showDesign(d) {
       <div class="notes"><h3>Layout</h3><p>${d.plan}</p>
       <h3>Coordination detail</h3><p>${d.detail}</p>
       <h3>Material palette</h3><p>${d.materials.join(' · ')}</p>
+      <h3>Adapting this idea to your site</h3>
+      <p>Share your city, state and the features you’d like to keep. We’ll check how the site, local requirements and budget could change the design.</p>
       <div class="actions"><a class="btn btn--accent" href="index.html?reference=${d.id}#contact">Discuss a similar project ${diagonal}</a>
       ${d.model !== undefined ? `<a class="text-link" href="index.html?model=${d.model}#projects">Related 3D study ${diagonal}</a>` : ''}</div></div>
     </div>
@@ -104,6 +106,7 @@ if (picker) {
         <p class="kicker">${d.focus}</p><h2>${d.style}</h2><p>${d.ideal}</p>
         <h3>Material palette</h3><p>${d.materials.join(' · ')}</p>
         <h3>A question to start with</h3><p>${d.question}</p>
+          <p class="style-location">Include the location of your lot with your style choice so we can consider orientation, weather and local design guidelines.</p>
         <div class="actions">
           <a class="btn btn--accent" href="index.html?style=${d.id}#contact">Use this style ${diagonal}</a>
           <a class="text-link" href="${designURL(d)}">Read the study ${diagonal}</a>

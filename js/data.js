@@ -9,7 +9,7 @@ export const PROJECTS = [
     meta: '3–6 stories',
     building: 'office',
     summary:
-      'A five-story office on the waterfront, with open floor plates around a concrete core, impact-rated glazing, and the ground floor raised above the design flood elevation. Architecture, structure and MEP delivered under one contract.',
+      'A five-story waterfront office groups stairs, elevators and utility shafts around a concrete core. The elevated lobby responds to flood exposure and leaves upper floors open for different tenant layouts.',
     stats: [['Size, sq ft', '20k–60k'], ['Stories', '3–6'], ['Structure', 'Steel or concrete']],
     scope: ['Architectural', 'Structural', 'MEP'],
   },
@@ -21,7 +21,7 @@ export const PROJECTS = [
     meta: '1–2 stories',
     building: 'home',
     summary:
-      'Two-story family homes with concrete-block or wood-frame walls, hurricane straps from roof to foundation, impact windows, and high-efficiency air conditioning sized for South Florida humidity.',
+      'A two-story home with open living areas below and bedrooms upstairs. The project team selects framing, window protection and heating and cooling systems for the site and climate.',
     stats: [['Size, sq ft', '2k–4.5k'], ['Stories', '1–2'], ['Structure', 'CMU or wood frame']],
     scope: ['Architectural', 'Structural', 'MEP'],
   },
@@ -32,7 +32,7 @@ export const PROJECTS = [
     type: 'Multi-building campus',
     meta: 'Campus and garage',
     summary:
-      'Several office buildings around a landscaped courtyard, with a shared parking garage and a central plant that serves every building. Planned in phases, so the first building can open while the next is designed.',
+      'Office buildings share a landscaped court, a parking garage and a central plant. The design team plans utility connections and access in phases so the first building can open while work continues on the others.',
     stats: [['Buildings', '2–4'], ['Stories', '4–6'], ['Parking', 'Structured garage']],
     scope: ['Architectural', 'Structural', 'MEP'],
   },
@@ -43,7 +43,7 @@ export const PROJECTS = [
     type: 'Apartments over retail',
     meta: '5–8 stories',
     summary:
-      'Apartments over ground-floor shops, on a concrete podium with parking. Every unit has its own high-efficiency air conditioning and a balcony, and the corridors, stairs and fire protection are laid out for the Florida Fire Prevention Code.',
+      'Apartments sit above shops and parking. Separate entrances keep resident and customer traffic apart, while the structural grid and utility shafts align across the different uses.',
     stats: [['Units', '40–200'], ['Stories', '5–8'], ['Structure', 'Concrete podium']],
     scope: ['Architectural', 'Structural', 'MEP'],
   },
@@ -54,7 +54,7 @@ export const PROJECTS = [
     type: 'Townhomes on a flood-zone site',
     meta: '3 stories',
     summary:
-      'Three-story townhomes on a waterfront lot, raised above the design flood elevation on a pile-supported slab, with parking below and roof decks facing the water.',
+      'These three-story townhomes place parking below the living floors. A pile-supported slab raises the homes above the design flood elevation, and roof decks face the water.',
     stats: [['Stories', '3'], ['Flood design', 'Above DFE'], ['Foundation', 'Piles and grade beams']],
     scope: ['Architectural', 'Structural', 'MEP'],
   },
@@ -65,7 +65,7 @@ export const PROJECTS = [
     type: 'Two- to four-story office',
     meta: '2–4 stories',
     summary:
-      'A four-story office with exposed structure and large windows. The frame can be concrete, steel or mass timber, chosen on cost, schedule and fire rating, with shading and glazing tuned to cut the cooling load.',
+      'Large windows bring daylight into a four-story office. The team compares concrete, steel and timber framing options against the budget, construction schedule and preferred interior finish.',
     stats: [['Size, sq ft', '10k–40k'], ['Stories', '2–4'], ['Structure', 'Concrete, steel or timber']],
     scope: ['Architectural', 'Structural', 'MEP'],
   },
@@ -76,7 +76,7 @@ export const PROJECTS = [
     type: 'Architect-designed home',
     meta: 'One of a kind',
     summary:
-      'A one-of-a-kind home with a long steel cantilever over the water, a green roof and a pool terrace. Every opening is impact-rated, and the structure is designed for wind uplift and lateral loads from the roof down.',
+      'A steel cantilever shelters the terrace without columns interrupting the water view. The roof planting, drainage and support beams share the same limited depth above the living space.',
     stats: [['Size, sq ft', '3.5k–8k'], ['Cantilever', 'Steel beams'], ['Openings', 'Impact-rated']],
     scope: ['Architectural', 'Structural', 'MEP'],
   },
@@ -87,8 +87,8 @@ export const PROJECTS = [
     type: 'Existing building conversion',
     meta: 'Existing building',
     summary:
-      'Converting an older masonry building into offices: structural repairs, a rooftop addition, new impact-rated openings, all-new MEP, and accessibility upgrades to current code.',
-    stats: [['Starts with', 'Measured drawings'], ['Code path', 'FBC Existing Building'], ['Scope', 'Structure, MEP, access']],
+      'An older masonry building becomes offices. Measured drawings guide the placement of new openings, structural repairs, accessibility improvements and new building systems.',
+    stats: [['Starts with', 'Measured drawings'], ['Code review', 'Existing building and proposed use'], ['Scope', 'Structure, MEP, access']],
     scope: ['Architectural', 'Structural', 'MEP'],
   },
 ];
