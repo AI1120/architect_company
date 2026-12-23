@@ -8,5 +8,8 @@
     "team:add": "node scripts/check-team.mjs --add",
     "team:check": "node scripts/check-team.mjs"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "nodemailer": "^11.1.0"
+  }
 }

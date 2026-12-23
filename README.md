@@ -32,7 +32,7 @@ The page leaves out owner names, street addresses and permit values. Six more Mi
 - The 20 portfolio concepts include 33 illustrative SVG sheets. Open `portfolio.html?design=bay-house#floor-plan` to try the level selector, clickable design notes, zoom and SVG download. The plans are unscaled illustrations and cannot be used for construction or permit applications.
 - To add or change a drawing, edit the corresponding design ID in `js/floor-plans.js`. List the sheets in display order with a title and description. Each optional `notes` entry has a short `name`, a `detail` and a point to focus on. Use fractions of the full SVG sheet, measured from its left edge (`x`) and top edge (`y`). Save the matching files in `images/plans/` as `<id>.svg`, `<id>-2.svg` and so on. Use the same 10 by 7 aspect ratio and update the title block on each drawing. The gallery link appears for designs with at least one sheet.
 - The interactive buildings and construction sequence are examples. A concept can link to a related 3D example with `model`, the zero-based index of that example in `PROJECTS`.
-- The inquiry form includes a chosen design or style. With `FORM_ENDPOINT` empty, it prepares a draft locally. Visitors can copy the brief or send it using their email app. For direct submissions, set an HTTPS endpoint that accepts a JSON POST and returns a successful HTTP status when it accepts a request.
+- The inquiry form includes a chosen design or style. It sends requests straight to contact@opjrarchitectllc.com through `api/contact.js` (see "Contact form email" below). If the mail settings are missing, it prepares an email draft that visitors send from their own email app instead.
 
 ## Before publishing
 
@@ -53,12 +53,31 @@ Any static server works too (VS Code Live Server, `npx serve`, nginx). There is 
 
 ## Deploy
 
-Upload the folder as-is to any static host: Netlify, Vercel, GitHub Pages, S3 + CloudFront or Azure Static Web Apps.
+The live site runs on Vercel. The pages are static files; `api/contact.js` runs as a Vercel serverless function for the contact form, and Vercel installs its one dependency (`nodemailer`) from `package.json` on each deploy. On any other static host the pages work the same, and the form falls back to email drafts.
 Three.js r160 is bundled in `js/lib/` with its [MIT license](js/lib/THREE-LICENSE.txt). The models and their textures load locally. No build step or API key is needed.
 
 The day and dusk skies use [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) and [Qwantani Dusk 2](https://polyhaven.com/a/qwantani_dusk_2_puresky) from Poly Haven under [CC0](https://polyhaven.com/license). Each WebP stores the upper hemisphere of the source panorama. The shader decodes its linear RGB as `8 * rgb³` before applying exposure.
 
 Both model viewers use the sky for reflections and lighting. WebGL 2 devices supporting multisampled half-float targets add screen-space contact shadows and water reflections. Other WebGL devices use the direct renderer. The **Labels** button shows model callouts. Orbit, zoom, theme, layers and floor separation remain interactive.
+
+## Contact form email
+
+The Send request button posts the form to `/api/contact` (`api/contact.js`). That function signs in to the studio's Zoho mailbox and emails the request to contact@opjrarchitectllc.com. The subject includes the reference number, project type and name, and Reply goes straight to the visitor. The mailbox password lives only in Vercel's settings, never in the code.
+
+**One-time setup**
+
+1. **Create a Zoho app password.** Sign in at accounts.zoho.com, open Security > App Passwords, create one named "Website", and copy it. Sending through Zoho's SMTP server needs a Zoho Mail plan that includes IMAP/SMTP access; the Forever Free plan may not. If two-factor sign-in is off, the normal mailbox password works too, but an app password is safer and can be revoked on its own.
+2. **Add it to Vercel.** In Vercel, open the project > Settings > Environment Variables and add, for Production (and Preview if you like):
+   - `SMTP_USER` = `contact@opjrarchitectllc.com`
+   - `SMTP_PASS` = the app password
+3. **Redeploy.** Settings only apply to new deployments: push a commit, or use Deployments > ... > Redeploy.
+4. **Test.** Send a request from the live site. It should arrive in the contact@ inbox within a minute. If it doesn't, open the project's Logs in Vercel: a failed send is logged as `contact: send failed` with Zoho's reason (for example `EAUTH` for a wrong password).
+
+Optional settings: `CONTACT_TO` delivers to a different address. `SMTP_HOST` defaults to `smtppro.zoho.com`, Zoho's server for domain mailboxes in the US data centre; use `smtppro.zoho.eu` or `smtppro.zoho.in` if the account is hosted there. `SMTP_PORT` defaults to 465 (SSL); 587 uses STARTTLS.
+
+Until `SMTP_USER` and `SMTP_PASS` are set, the function answers "not configured", and the page hands the visitor an email draft instead, so no request is lost. The form also has a hidden anti-spam field, and the function only accepts posts from the site itself (opjrarchitectllc.com, Vercel previews and localhost).
+
+**Test locally:** run `npm install` once, then start the preview server with the same settings, for example in PowerShell: `$env:SMTP_USER='contact@opjrarchitectllc.com'; $env:SMTP_PASS='app-password'; npm start`. The local server runs the same function at `/api/contact`.
 
 ## Pages and links
 
@@ -89,6 +108,7 @@ fonts/              Cormorant Garamond subsets and SIL Open Font License
 css/studio.css      shared typography, layout, page components and responsive rules
 css/styles.css      design tokens (night and day themes) and layout
 js/main.js          homepage, 3D controls and inquiry form including FORM_ENDPOINT
+api/contact.js      Vercel function: emails contact-form requests to the studio through Zoho Mail
 js/hero.js          hero scene: office tower and homes, construction sequence
 js/explorer.js      Project types viewer: renderer, sky, sun and shadows, day/dusk looks, camera
 js/scene-kit.js     shared materials, procedural textures and site parts (walls, windows,

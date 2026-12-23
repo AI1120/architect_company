@@ -530,6 +530,8 @@
       <div class="contact">
         <form class="form" id="inquiry" novalidate>
           <div id="reference" hidden></div>
+          <!-- Anti-spam: people never see this field; bots that fill it in are ignored by /api/contact. -->
+          <div class="form__hp" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="form__row">
             <div class="field">
               <label for="f-name">Name</label>

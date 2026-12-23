@@ -23,6 +23,21 @@ const types = {
 http
   .createServer((req, res) => {
     const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    // The contact form's Vercel function, run locally so the form can be tested with `npm start`.
+    // Set SMTP_USER and SMTP_PASS in the environment to send for real; without them it answers 503 and the
+    // page falls back to an email draft, just as the live site does before its settings are added.
+    if (urlPath === '/api/contact') {
+      let raw = '';
+      req.on('data', (c) => { raw += c; if (raw.length > 100000) req.destroy(); });
+      req.on('end', () => {
+        const reply = { statusCode: 200, setHeader: (k, v) => res.setHeader(k, v), status(c) { this.statusCode = c; return this; },
+          json(o) { res.writeHead(this.statusCode, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); } };
+        let handler;
+        try { handler = require('./api/contact.js'); } catch { reply.status(503).json({ ok: false, error: 'not_configured' }); return; }
+        Promise.resolve(handler({ method: req.method, headers: req.headers, body: raw }, reply)).catch(() => reply.status(500).json({ ok: false }));
+      });
+      return;
+    }
     let file = path.normalize(path.join(root, urlPath));
     if (!file.startsWith(root)) {
       res.writeHead(403).end('Forbidden');

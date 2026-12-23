@@ -4,8 +4,9 @@ import { PROJECTS, BUILDINGS } from './data.js';
 import { createBeamLab } from './beam-lab.js';
 import { loadTeam } from './team.js';
 
-// Optional HTTPS form service. Without one, visitors review and send their own email.
-const FORM_ENDPOINT = '';
+// The contact form posts here: api/contact.js, a Vercel function that emails the studio through Zoho Mail.
+// Set to '' to go back to email drafts that visitors send from their own email app.
+const FORM_ENDPOINT = '/api/contact';
 const query = new URLSearchParams(location.search);
 
 const featured = designs.slice(0, 3);
@@ -422,6 +423,8 @@ form.addEventListener('submit', async (e) => {
     return;
   }
   if (reference) data.reference = reference;
+  data.typeLabel = type.selectedOptions[0].text;
+  data.phaseLabel = form.querySelector('input[name=phase]:checked + span')?.textContent || '';
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true;
   try {
@@ -430,6 +433,12 @@ form.addEventListener('submit', async (e) => {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ ...data, ref }),
     });
+    // No mail settings on the server yet (503), or no server function at all (404, e.g. local preview):
+    // hand the visitor a ready-made email draft instead, so the request is never lost.
+    if (res.status === 503 || res.status === 404) {
+      prepareDraft(data);
+      return;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     formStatus.innerHTML = `<strong>Request received, reference ${ref}</strong>
       <p>The studio will reply to ${esc(data.email)} as soon as possible.</p>`;
