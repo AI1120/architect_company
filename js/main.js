@@ -439,7 +439,7 @@ form.addEventListener('submit', async (e) => {
     typeHelp();
   } catch (err) {
     formStatus.innerHTML = `<strong>Your request did not go through</strong>
-      <p>Try again, email <a href="mailto:contact@opjrarchitectllc.com">contact@opjrarchitectllc.com</a> or call Mark at <a href="tel:+19049653343">+1 (904) 965-3343</a>.</p>`;
+      <p>Try again, or email <a href="mailto:contact@opjrarchitectllc.com">contact@opjrarchitectllc.com</a>.</p>`;
   } finally {
     submit.disabled = false;
   }

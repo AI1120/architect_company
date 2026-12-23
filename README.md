@@ -14,7 +14,7 @@ These come from public Florida records, checked December 2026:
 | Architect license | First licensed in 1992 | Florida DBPR license lookup |
 | Main address on license | Miami, FL 33186 (Miami-Dade County) | Florida DBPR |
 
-The site shows the city and ZIP code only, not the street address. The studio email is contact@opjrarchitectllc.com. Mark takes phone inquiries at +1 (904) 965-3343. Update them together in the three HTML files, `data/team.json` and `js/main.js`.
+The site shows the city and ZIP code only, not the street address. The studio email is contact@opjrarchitectllc.com; the site lists no phone numbers. The email appears in the three HTML files and `js/main.js`; update them together.
 
 ## Recent work (real projects)
 
