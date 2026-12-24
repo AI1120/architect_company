@@ -34,7 +34,7 @@ http
           json(o) { res.writeHead(this.statusCode, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); } };
         let handler;
         try { handler = require('./api/contact.js'); } catch { reply.status(503).json({ ok: false, error: 'not_configured' }); return; }
-        Promise.resolve(handler({ method: req.method, headers: req.headers, body: raw }, reply)).catch(() => reply.status(500).json({ ok: false }));
+        Promise.resolve(handler({ method: req.method, url: req.url, headers: req.headers, body: raw }, reply)).catch(() => reply.status(500).json({ ok: false }));
       });
       return;
     }

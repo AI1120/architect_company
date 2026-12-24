@@ -10,6 +10,9 @@
 //   SMTP_PORT   465 (SSL) or 587 (STARTTLS)           (default: 465)
 // Until SMTP_USER and SMTP_PASS are set it answers 503 "not_configured", and the page falls back to
 // preparing an email draft for the visitor instead, so the form never dead-ends.
+//
+// Setup check: open /api/contact?check in a browser. It reports a missing setting, or signs in to Zoho
+// (without sending anything) and reports whether the login works.
 const nodemailer = require('nodemailer');
 
 const DEFAULT_TO = 'contact@opjrarchitectllc.com';
@@ -71,8 +74,44 @@ function messageText(f) {
   ].filter((line, i, all) => line !== '' || (all[i - 1] !== '' && i > 0)).join('\n');
 }
 
+function createTransport(user, pass) {
+  const port = Number(process.env.SMTP_PORT) || 465;
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'smtppro.zoho.com',
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 12000,
+  });
+}
+
+// GET /api/contact?check: is email set up? Names missing settings, never shows their values.
+async function setupCheck(res) {
+  const missing = ['SMTP_USER', 'SMTP_PASS'].filter((k) => !process.env[k]);
+  if (missing.length) {
+    return res.status(200).json({
+      ready: false,
+      problem: `${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not set for this deployment.`,
+      fix: `Add ${missing.length > 1 ? 'them' : 'it'} in Vercel > Settings > Environment Variables (Production ticked), then redeploy.`,
+    });
+  }
+  try {
+    await createTransport(process.env.SMTP_USER, process.env.SMTP_PASS).verify();
+    return res.status(200).json({ ready: true, sendsFrom: process.env.SMTP_USER, sendsTo: process.env.CONTACT_TO || DEFAULT_TO });
+  } catch (err) {
+    return res.status(200).json({
+      ready: false,
+      problem: `Could not sign in to Zoho: ${(err && (err.response || err.message)) || 'unknown error'}`,
+      fix: 'Check SMTP_USER is the full mailbox address and SMTP_PASS is the app-specific password, then redeploy.',
+    });
+  }
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET' && new URL(req.url || '/', 'http://local').searchParams.has('check')) return setupCheck(res);
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'method_not_allowed' });
@@ -97,16 +136,7 @@ module.exports = async function handler(req, res) {
   const pass = process.env.SMTP_PASS;
   if (!user || !pass) return res.status(503).json({ ok: false, error: 'not_configured' });
 
-  const port = Number(process.env.SMTP_PORT) || 465;
-  const transport = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtppro.zoho.com',
-    port,
-    secure: port === 465,
-    auth: { user, pass },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 12000,
-  });
+  const transport = createTransport(user, pass);
   const what = f.typeLabel || 'New project';
   try {
     await transport.sendMail({
