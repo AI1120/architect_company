@@ -2,6 +2,19 @@
   "_help": "The Team section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. Set hidden to true to hide a profile. The site labels _sample entries as sample profiles and _samplePhoto portraits as sample photos. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
   "members": [
     {
+      "name": "William Kussro",
+      "role": "Civil/Structural Engineer",
+      "responsibility": "SSOE Vice President with 30+ years of engineering experience in industrial, automotive, and mission-critical projects.",
+      "photo": "images/team/William.jpg",
+      "details": [
+        "Structural design for industrial, automotive, and mission-critical facilities",
+        "Engineering leadership, structural analysis, and lean design"
+      ],
+      "email": "",
+      "phone": "",
+      "linkedin": ""
+    },
+    {
       "name": "Orlando Perez",
       "role": "Principal Architect",
       "responsibility": "Leads each project from the first client meeting through handover and signs and seals the final architectural drawings.",
@@ -10,7 +23,7 @@
         "Design direction",
         "Architectural plan review"
       ],
-      "email": "contact@opjrarchitectllc.com",
+      "email": "",
       "phone": "",
       "linkedin": "",
       
