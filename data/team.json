@@ -1,7 +1,6 @@
 {
   "_help": "The Team section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. Set hidden to true to hide a profile. The site labels _sample entries as sample profiles and _samplePhoto portraits as sample photos. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
   "members": [
-   
     {
       "name": "Orlando Perez",
       "role": "Principal Architect",
@@ -26,7 +25,7 @@
         "Engineering project management",
         "Permit coordination"
       ],
-      "email": "markacabreraa97@gmail.com",
+      "email": "",
       "phone": "",
       "linkedin": "",
       
@@ -41,12 +40,12 @@
         "Project planning and scheduling",
         "Team coordination and budget management"
       ],
-      "email": "victorialakl31@gmail.com",
+      "email": "",
       "phone": "",
       "linkedin": ""
     },
     {
-      "name": "Christopher",
+      "name": "Joshua",
       "role": "Structural Engineer",
       "responsibility": "Calculates structural loads, designs framing, and details connections to fit the architectural plans.",
       "photo": "images/team/Christopher.png",
@@ -54,7 +53,7 @@
         "Wood, masonry, and steel structures",
         "Wind loads and flood-resistant design"
       ],
-      "email": "trazz6chs@gmail.com",
+      "email": "",
       "phone": "",
       "linkedin": ""
     },
@@ -67,7 +66,7 @@
         "Residential and commercial design",
         "Space planning and building code review"
       ],
-      "email": "thmjsta12@gmail.com",
+      "email": "",
       "phone": "",
       "linkedin": ""
     }
