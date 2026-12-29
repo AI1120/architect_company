@@ -1,44 +1,44 @@
+
 {
-  "_help": "The Team section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. Set hidden to true to hide a profile. The site labels _sample entries as sample profiles and _samplePhoto portraits as sample photos. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See “Updating the team” in README.md.",
+  "_help": "The Team section lists 2 to 10 people in this order. Each entry needs a role and responsibility. Leave the name blank for an unnamed role or the photo blank to display initials. Use square photos at least 480 x 480 px in images/team/ and match filename capitalization. Set hidden to true to hide a profile. The site labels _sample entries as sample profiles and _samplePhoto portraits as sample photos. Replace or remove sample profiles and photos before publishing. Run `npm run team:check` after editing. See 'Updating the team' in README.md.",
   "members": [
     {
       "name": "Orlando Perez",
       "role": "Principal Architect",
-      "responsibility": "Leads each project from the first client meeting through handover and signs and seals the final architectural drawings.",
+      "responsibility": "Provides architectural leadership and oversees projects from initial consultation through design development, permitting, and final delivery. Leads design quality and coordinates architectural documentation.",
       "photo": "images/team/orlando-perez-jr.png",
       "details": [
-        "Design direction",
-        "Architectural plan review"
+        "Architectural leadership and design direction",
+        "Design review and quality assurance",
+        "Permit and construction documentation"
       ],
       "email": "",
       "phone": "",
-      "linkedin": "",
-      
-      "_source": ""
+      "linkedin": ""
     },
     {
       "name": "Mark",
-      "role": "Civil and Structural Engineer",
-      "responsibility": "Manages daily operations, coordinates civil and structural design, and keeps clients informed throughout permitting.",
+      "role": "Civil & Structural Engineering Coordinator",
+      "responsibility": "Oversees day-to-day project operations and coordinates civil and structural engineering activities, consultant collaboration, permitting requirements, and client communication.",
       "photo": "images/team/mark.png",
       "details": [
+        "Civil and structural project coordination",
         "Engineering project management",
-        "Permit coordination"
+        "Permitting and consultant coordination"
       ],
       "email": "",
       "phone": "",
-      "linkedin": "",
-      
-      "_source": "Confirm the manager listing in Florida Division of Corporations document L21000006450 at search.sunbiz.org. Verify the engineering role separately."
+      "linkedin": ""
     },
     {
       "name": "Victoria",
       "role": "Project Manager",
-      "responsibility": "Oversees project planning, coordinates design teams, and ensures timely delivery within budget.",
+      "responsibility": "Coordinates project schedules, resources, and multidisciplinary teams to keep projects organized, on budget, and progressing efficiently from planning through delivery.",
       "photo": "images/team/Victoria.png",
       "details": [
         "Project planning and scheduling",
-        "Team coordination and budget management"
+        "Team and consultant coordination",
+        "Budget and delivery management"
       ],
       "email": "",
       "phone": "",
@@ -46,12 +46,13 @@
     },
     {
       "name": "Christopher",
-      "role": "Principal Architect",
-      "responsibility": "Leads architectural design from initial concept through construction, ensuring functionality, aesthetics, and building code compliance.",
+      "role": "Architectural Project Lead",
+      "responsibility": "Leads architectural design development and documentation, translating client requirements into functional, code-conscious building plans and coordinated construction documents.",
       "photo": "images/team/Christopher.png",
       "details": [
-        "Architectural design",
-        "Permit drawings, and construction documentation"
+        "Architectural design and development",
+        "Building code coordination",
+        "Construction and permit drawings"
       ],
       "email": "",
       "phone": "",
@@ -59,12 +60,13 @@
     },
     {
       "name": "Thomas",
-      "role": "Licensed Architect",
-      "responsibility": "Develops floor plans and coordinates architectural drawings with engineers to prepare a complete permit set.",
+      "role": "Architectural Designer",
+      "responsibility": "Develops detailed architectural plans and design documentation for residential and commercial projects, coordinating layouts and drawings with engineering disciplines to support permit submissions.",
       "photo": "images/team/Thomas.png",
       "details": [
         "Residential and commercial design",
-        "Space planning and building code review"
+        "Floor plans and space planning",
+        "Architectural drafting and documentation"
       ],
       "email": "",
       "phone": "",
